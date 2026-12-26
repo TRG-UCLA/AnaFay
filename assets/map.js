@@ -169,7 +169,7 @@ function applyFaults() {
   $("tab-faults-n").textContent = num(faultsShown.length) + " faults";
 }
 $("f-download").onclick = () => download("anafay_faults.geojson", "application/geo+json", JSON.stringify({type: "FeatureCollection",
-  source: "Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS, CC BY 4.0. Selection and renamed attributes by AnaFay.",
+  source: "Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS, CC BY 4.0. Selection and renamed attributes by AnaFay. For Türkiye, ESHM20 cites MTA's active fault database among its sources: Emre et al. (2018), Active fault database of Turkey, https://doi.org/10.1007/s10518-016-0041-2",
   features: faultsShown}));
 
 /* ---------- near a point ---------- */

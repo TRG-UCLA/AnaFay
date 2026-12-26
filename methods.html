@@ -37,7 +37,7 @@ const row = f => `${esc(f.name)}, ${n(f.bytes)} bytes<br><code>${esc(f.sha256)}<
 fetch("data/provenance.json").then(r => { if (!r.ok) throw r.status; return r.json(); }).then(P => {
   $("limits").innerHTML = P.limits.map(l => `<li>${esc(l)}</li>`).join("");
   $("datasets").innerHTML = P.datasets.map(({id, title, file, script, source: s, processing}) => `<h3 id="${esc(id)}">${esc(title)}</h3><dl class="facts">
-    <dt>Source</dt><dd>${esc(s.title)}. ${esc(s.publisher)}. <a href="${esc(s.url)}">Source page</a>${s.download ? `, <a href="${esc(s.download)}">files</a>` : ""}</dd>
+    <dt>Source</dt><dd>${esc(s.title)}. ${esc(s.publisher)}. <a href="${esc(s.url)}">Source page</a>${s.download ? `, <a href="${esc(s.download)}">files</a>` : ""}</dd>${s.also_cite ? `<dt>Also cite</dt><dd>${esc(s.also_cite.title)}. <a href="${esc(s.also_cite.url)}">${esc(s.also_cite.url)}</a>. ${esc(s.also_cite.why)}</dd>` : ""}
     <dt>Retrieved</dt><dd>${esc(s.retrieved)}</dd><dt>Terms</dt><dd>${esc(s.terms)}</dd>
     <dt>Processing</dt><dd><ol>${processing.map(p => `<li>${esc(p)}</li>`).join("")}</ol>Done by <a href="https://github.com/TRG-UCLA/AnaFay/blob/main/${esc(script)}">${esc(script)}</a></dd>
     <dt>File here</dt><dd><a href="${esc(file.path)}">${esc(file.path)}</a>, ${n(file.records)} records, ${n(file.bytes)} bytes<br><code>${esc(file.sha256)}</code></dd>

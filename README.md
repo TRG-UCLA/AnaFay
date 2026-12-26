@@ -44,3 +44,8 @@ then open http://localhost:8000.
 ## Licenses
 
 Code: BSD 3-Clause (`LICENSE`). Data: the terms of each source (`data/LICENSE.md`).
+
+If you use the faults, please cite both:
+
+- Danciu, L., et al. (2021). Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20). https://doi.org/10.12686/ESHM20-MAIN-DATASETS (CC BY 4.0)
+- Emre, Ö., Duman, T. Y., Özalp, S., Şaroğlu, F., Olgun, Ş., Elmacı, H., and Çan, T. (2018). Active fault database of Turkey. Bulletin of Earthquake Engineering, 16(8), 3229-3275. https://doi.org/10.1007/s10518-016-0041-2. This is MTA's active fault database, which ESHM20 cites among its sources for Türkiye. MTA's own maps are not in this repository.

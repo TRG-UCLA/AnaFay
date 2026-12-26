@@ -5,7 +5,7 @@ The license in the repository's `LICENSE` file covers the code. The data files k
 | File | Source | Terms |
 |---|---|---|
 | `catalog/usgs_m45.csv` | U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog | Public domain. Please credit USGS. |
-| `faults/eshm20_faults.geojson` | Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This is an adapted copy: faults in one region, fewer attributes, new attribute names. |
+| `faults/eshm20_faults.geojson` | Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This is an adapted copy: faults in one region, fewer attributes, new attribute names. For Türkiye, ESHM20 cites MTA's active fault database among its sources: Emre, Ö., Duman, T. Y., Özalp, S., Şaroğlu, F., Olgun, Ş., Elmacı, H., and Çan, T. (2018). Active fault database of Turkey. Bulletin of Earthquake Engineering, 16(8), 3229-3275, https://doi.org/10.1007/s10518-016-0041-2. Please cite both. |
 | `basemap/region.geojson` | Natural Earth | Public domain. |
 
 `provenance.json` records what was done to each file, with checksums. `assets/hero.svg` is drawn from the fault and base map files, so it carries the credit to ESHM20 under CC BY 4.0. Leaflet and the Archivo typeface are under their own licenses, kept beside them in `assets/`.
