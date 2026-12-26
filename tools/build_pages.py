@@ -13,8 +13,8 @@ SITE = 'AnaFay'
 REPOSITORY = 'https://github.com/TRG-UCLA/AnaFay'
 MENU = [('Home', 'index.html'), ('Map', 'map.html'), ('Modules', 'modules.html'), ('Data', 'data.html'),
         ('Methods', 'methods.html'), ('Code', 'code.html')]
-MARK = ('<path d="M3 11h11.5l3-7M29 21H17.5l-3 7" fill="none" stroke="{a}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>'
-        '<path d="M20.5 2 11.5 30" stroke="{b}" stroke-width="2.6" stroke-linecap="round"/>')
+MARK = ('<path d="M37 5H59L24 94H2Z" fill="{b}"/>'       # the letter A: its left leg is a fault, its right side has slipped down along it
+        '<path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="{a}"/>')
 e = html.escape
 
 
@@ -23,8 +23,8 @@ def modules():
 
 
 def head(up):
-    icon = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 36 36'><rect x='-2' y='-2' width='36' height='36' rx='6' fill='#0B3A43'/>"
-            + MARK.format(a='#EAF6F5', b='#FF7A52').replace('"', "'") + '</svg>').replace('#', '%23').replace('<', '%3C').replace('>', '%3E')
+    icon = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 148 148'><rect x='-24' y='-24' width='148' height='148' rx='30' fill='#0B3A43'/>"
+            + MARK.format(a='#EAF6F5', b='#FF6A3D').replace('"', "'") + '</svg>').replace('#', '%23').replace('<', '%3C').replace('>', '%3E')
     return f'<link rel="icon" href="data:image/svg+xml,{icon}">\n<link rel="stylesheet" href="{up}assets/style.css">'
 
 
@@ -34,7 +34,7 @@ def header(up, page):
     mods = ''.join(f'<a href="{up}{m["page"]}"{cur(m["page"] + "index.html")}><b>{e(m["name"])}</b> <span>{e(m["english"])}</span></a>'
                    for m in modules()['modules'] if m['page'])
     return (f'<a class="skip" href="#main">Skip to content</a>\n<header class="site-head">\n'
-            f'<div class="row"><a class="brand" href="{up}index.html"><svg viewBox="0 0 32 32" aria-hidden="true">{MARK.format(a="#EAF6F5", b="#FF7A52")}</svg>{SITE}</a>'
+            f'<div class="row"><a class="brand" href="{up}index.html"><svg viewBox="0 0 100 100" aria-hidden="true">{MARK.format(a="#EAF6F5", b="#FF6A3D")}</svg>{SITE}</a>'
             f'<nav aria-label="Pages">{menu}</nav></div>\n'
             f'<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules">{mods}</nav></div>\n</header>')
 
