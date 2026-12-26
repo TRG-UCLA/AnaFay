@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Methods · AnaFay</title>
 <meta name="description" content="Where AnaFay's data comes from, what was done to it, the choices made, and the limits.">
 <!-- head -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 148 148'%3E%3Crect x='-24' y='-24' width='148' height='148' rx='30' fill='%230B3A43'/%3E%3Cpath d='M37 5H59L24 94H2Z' fill='%23FF6A3D'/%3E%3Cpath d='M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z' fill='%23EAF6F5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/lang/lang.js"></script>
+<script src="assets/lang/tr.js"></script>
 <!-- /head -->
 </head>
 <body>
 <!-- header -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
-<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html" aria-current="page">Methods</a><a href="code.html">Code</a></nav></div>
+<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html" aria-current="page">Methods</a><a href="code.html">Code</a><a href="about.html">About</a></nav><div class="lang" role="group" aria-label="Language, dil" data-live hidden><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="tr" lang="tr">Türkçe</button></div></div>
 <div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
 </header>
 <!-- /header -->
@@ -23,27 +26,30 @@
 <p class="lede">Where each dataset comes from, what was done to it, and the choices made along the way.</p>
 <p>If the checksum of a file you hold matches the one here, it is the file described. The same record is in <a href="data/provenance.json">data/provenance.json</a>. Each choice has an identifier, such as FY-02, that can be quoted beside a result.</p>
 <h2>Limits</h2>
-<ul id="limits"></ul>
+<ul id="limits" data-live></ul>
 <h2>Datasets</h2>
-<div id="datasets"></div>
+<div id="datasets" data-live></div>
 <h2>Choices made</h2>
-<div class="scroll"><table class="wide"><thead><tr><th>Id</th><th>Topic</th><th>Choice</th><th>Basis</th></tr></thead><tbody id="decisions"></tbody></table></div>
+<div class="scroll"><table class="wide"><thead><tr><th>Id</th><th>Topic</th><th>Choice</th><th>Basis</th></tr></thead><tbody id="decisions" data-live></tbody></table></div>
 <noscript><p>This page fills in from data/provenance.json, which needs JavaScript. The file holds the full record.</p></noscript>
 <script>
 {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const $ = id => document.getElementById(id), n = x => x.toLocaleString("en-US");
-const row = f => `${esc(f.name)}, ${n(f.bytes)} bytes<br><code>${esc(f.sha256)}</code>`;
+const $ = id => document.getElementById(id), {t, num: n} = AnaFay;
+const row = f => `${esc(f.name)}, ${t("{n} bytes", {n: n(f.bytes)})}<br><code>${esc(f.sha256)}</code>`;
 fetch("data/provenance.json").then(r => { if (!r.ok) throw r.status; return r.json(); }).then(P => {
-  $("limits").innerHTML = P.limits.map(l => `<li>${esc(l)}</li>`).join("");
-  $("datasets").innerHTML = P.datasets.map(({id, title, file, script, source: s, processing}) => `<h3 id="${esc(id)}">${esc(title)}</h3><dl class="facts">
-    <dt>Source</dt><dd>${esc(s.title)}. ${esc(s.publisher)}. <a href="${esc(s.url)}">Source page</a>${s.download ? `, <a href="${esc(s.download)}">files</a>` : ""}</dd>${s.also_cite ? `<dt>Also cite</dt><dd>${esc(s.also_cite.title)}. <a href="${esc(s.also_cite.url)}">${esc(s.also_cite.url)}</a>. ${esc(s.also_cite.why)}</dd>` : ""}
-    <dt>Retrieved</dt><dd>${esc(s.retrieved)}</dd><dt>Terms</dt><dd>${esc(s.terms)}</dd>
-    <dt>Processing</dt><dd><ol>${processing.map(p => `<li>${esc(p)}</li>`).join("")}</ol>Done by <a href="https://github.com/TRG-UCLA/AnaFay/blob/main/${esc(script)}">${esc(script)}</a></dd>
-    <dt>File here</dt><dd><a href="${esc(file.path)}">${esc(file.path)}</a>, ${n(file.records)} records, ${n(file.bytes)} bytes<br><code>${esc(file.sha256)}</code></dd>
-    <dt>Source files</dt><dd>${s.files.map(row).join("<br>")}</dd></dl>`).join("");
-  $("decisions").innerHTML = P.decisions.map(d => `<tr id="${esc(d.id)}"><td>${esc(d.id)}</td><td>${esc(d.topic)}</td><td>${esc(d.choice)}</td><td>${esc(d.basis)}</td></tr>`).join("");
-}).catch(() => { $("datasets").innerHTML = '<p>The record could not be loaded. It is available as <a href="data/provenance.json">data/provenance.json</a>.</p>'; });
+const draw = () => {
+  $("limits").innerHTML = P.limits.map(l => `<li>${esc(t(l))}</li>`).join("");
+  $("datasets").innerHTML = P.datasets.map(({id, title, file, script, source: s, processing}) => `<h3 id="${esc(id)}">${esc(t(title))}</h3><dl class="facts">
+    <dt>${t("Source")}</dt><dd>${esc(s.title)}. ${esc(s.publisher)}. <a href="${esc(s.url)}">${t("Source page")}</a>${s.download ? `, <a href="${esc(s.download)}">${t("files")}</a>` : ""}</dd>${s.also_cite ? `<dt>${t("Also cite")}</dt><dd>${esc(s.also_cite.title)}. <a href="${esc(s.also_cite.url)}">${esc(s.also_cite.url)}</a>. ${esc(t(s.also_cite.why))}</dd>` : ""}
+    <dt>${t("Retrieved")}</dt><dd>${esc(s.retrieved)}</dd><dt>${t("Terms")}</dt><dd>${esc(t(s.terms))}</dd>
+    <dt>${t("Processing")}</dt><dd><ol>${processing.map(p => `<li>${esc(t(p))}</li>`).join("")}</ol>${t("Done by")} <a href="https://github.com/TRG-UCLA/AnaFay/blob/main/${esc(script)}">${esc(script)}</a></dd>
+    <dt>${t("File here")}</dt><dd><a href="${esc(file.path)}">${esc(file.path)}</a>, ${t("{n} records", {n: n(file.records)})}, ${t("{n} bytes", {n: n(file.bytes)})}<br><code>${esc(file.sha256)}</code></dd>
+    <dt>${t("Source files")}</dt><dd>${s.files.map(row).join("<br>")}</dd></dl>`).join("");
+  $("decisions").innerHTML = P.decisions.map(d => `<tr id="${esc(d.id)}"><td>${esc(d.id)}</td><td>${esc(t(d.topic))}</td><td>${esc(t(d.choice))}</td><td>${esc(t(d.basis))}</td></tr>`).join("");
+};
+draw(); document.addEventListener("languagechange", draw);
+}).catch(() => { $("datasets").innerHTML = '<p>' + t("The record could not be loaded. It is available here:") + ' <a href="data/provenance.json">data/provenance.json</a></p>'; });
 }
 </script>
 </main>

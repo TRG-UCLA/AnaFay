@@ -3,6 +3,7 @@
 A place for the site hazard tool. To add it:
 
 1. Replace the content between `<main>` and `</main>` in `index.html`. Keep the markers around the header and footer.
+   Give every text a Turkish version: `assets/lang/README.md` explains how.
 2. Put scripts in `lib/` and results in `data/`. Use relative paths only.
 3. Read `?lat=&lon=` from the address, so the map can open the tool for a chosen point.
 4. Record in `tools/provenance_sources.json`: the ESHM20 version, the OpenQuake version, the site condition, any change made

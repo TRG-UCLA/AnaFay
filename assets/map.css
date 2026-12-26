@@ -52,3 +52,5 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--link);te
   html,body{height:auto}#app{flex-direction:column}#map{order:-1;flex:none;height:56vh;min-height:320px}
   #panel{width:100%;border:0;overflow:visible}.site-head .mods{display:none}
 }
+/* OpenStreetMap, muted so that the faults and earthquakes stand out */
+.leaflet-layer.osm{filter:grayscale(.75) contrast(.7) brightness(1.18)}

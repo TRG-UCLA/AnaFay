@@ -26,7 +26,8 @@
     {"id": "FY-03", "topic": "Largest magnitude", "choice": "Not shown.", "basis": "ESHM20's file holds several, from different methods. They will be added once their definitions are confirmed in its documentation."},
     {"id": "FY-04", "topic": "Subduction", "choice": "The Hellenic and Cyprus arcs are not in the fault layer.", "basis": "ESHM20 keeps them in separate files as three-dimensional surfaces."},
     {"id": "NR-01", "topic": "Distance to a fault", "choice": "Shortest distance along the surface to the mapped trace.", "basis": "It does not account for dip, so a dipping fault can be closer at depth than the distance shown."},
-    {"id": "BM-01", "topic": "Borders", "choice": "Only lines Natural Earth marks as international boundaries. Lines inside Cyprus are not drawn, and no country is named.", "basis": "The map is about earthquakes and takes no position on borders."}
+    {"id": "BM-01", "topic": "Borders on the plain map", "choice": "Only lines Natural Earth marks as international boundaries. Lines inside Cyprus are not drawn, and no country is named.", "basis": "The map is about earthquakes and takes no position on borders."},
+    {"id": "BM-02", "topic": "Base map", "choice": "OpenStreetMap, in muted colors. A plain map kept with the site can be chosen instead, and appears by itself when OpenStreetMap cannot be reached.", "basis": "OpenStreetMap shows towns and roads for orientation. The colors are muted so that faults and earthquakes stand out. Its borders and names are OpenStreetMap's own."}
   ],
   "limits": [
     "The earthquake list is not complete for its whole length. Before the 1960s many earthquakes under magnitude 5.5 to 6 are missing, so rates cannot be read from it.",

@@ -4,10 +4,10 @@ distances match a separate calculation, and the page works on a phone. Needs pla
 browser of your own, and SHOTS to a folder to keep screenshots. From the repository root:
     python3 tools/tests/test_site.py
 """
-import csv, http.server, json, math, os, subprocess, sys, threading
+import base64, csv, http.server, json, math, os, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
-PAGES = ['index.html', 'map.html', 'modules.html', 'data.html', 'methods.html', 'code.html', 'feedback.html', 'tehlike/index.html']
+PAGES = ['index.html', 'map.html', 'modules.html', 'data.html', 'methods.html', 'code.html', 'feedback.html', 'about.html', 'tehlike/index.html']
 SHOTS = os.environ.get('SHOTS')
 failed = []
 
@@ -47,6 +47,8 @@ def main():
         ctx = b.new_context(viewport={'width': 1280, 'height': 860}, accept_downloads=True)
         fresh = 'time,latitude,longitude,depth,mag,magType,nst,gap,dmin,rms,net,id,updated,place,type\n2026-12-27T01:02:03.000Z,39.0,35.0,10,6.1,mww,,,,,us,test1,,"Test, place",earthquake\n'
         ctx.route('https://earthquake.usgs.gov/**', lambda r: r.fulfill(body=fresh, headers={'access-control-allow-origin': '*'}))
+        tile = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+        ctx.route('https://tile.openstreetmap.org/**', lambda r: r.fulfill(body=tile, content_type='image/png'))      # stands in for OpenStreetMap
         page = ctx.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -107,9 +109,37 @@ def main():
         check('selecting a fault on the map opens it', page.is_visible('.pop') and 'Slip rate' in page.inner_text('.pop'))
         if SHOTS:
             page.screenshot(path=f'{SHOTS}/faults.png')
+        same = lambda s: ' '.join(s.split())
+        for name in PAGES:                                                       # both languages: nothing left in English, and English comes back unchanged
+            page.goto(root + name + '?lang=en'); page.wait_for_timeout(600); english = same(page.inner_text('body'))
+            page.click('[data-lang=tr]')
+            if name == 'map.html':
+                page.evaluate('quakes.forEach(q => place(q.place)); faults.forEach(f => faultPopup(f.properties)); quakePopup(quakes[0])')
+            left = page.evaluate('[...AnaFay.missing]')
+            check(f'{name}: all in Turkish', page.evaluate('document.documentElement.lang') == 'tr' and not [s for s in left if s not in ('place',)], left)
+            wide = []
+            for width in (1280, 390):
+                page.set_viewport_size({'width': width, 'height': 860}); page.wait_for_timeout(150)
+                wide.append(page.evaluate('document.documentElement.scrollWidth - innerWidth'))
+                if SHOTS:
+                    page.screenshot(path=f'{SHOTS}/tr_{name.replace("/", "_")}_{width}.png', full_page=width == 390 or name != 'map.html')
+            page.set_viewport_size({'width': 1280, 'height': 860}); page.wait_for_timeout(150)
+            check(f'{name}: Turkish fits', max(wide) <= 0, wide)
+            page.click('[data-lang=en]'); page.wait_for_timeout(100)
+            check(f'{name}: back to English unchanged', same(page.inner_text('body')) == english)
+        page.click('[data-lang=tr]'); page.goto(root + 'map.html'); page.wait_for_timeout(600)
+        check('the choice of language is remembered', page.inner_text('#part-quakes h1') == 'Depremler')
+        page.click('#tab-site'); page.fill('#s-lat', '39,5'); page.fill('#s-lon', '35,25'); page.click('#site-form .btn')
+        check('a decimal comma is accepted', page.evaluate('site') == [39.5, 35.25] and page.inner_text('#tab-site-n') == '39,50; 35,25')
+        page.click('[data-lang=en]')
         ctx.unroute('https://earthquake.usgs.gov/**'); ctx.route('https://earthquake.usgs.gov/**', lambda r: r.abort())
         page.goto(root + 'map.html'); page.wait_for_function('document.getElementById("q-live").textContent.includes("could not be reached")')
         check('the map works when USGS cannot be reached', page.evaluate('quakes.length') == len(quakes))
+        page.goto(root + 'map.html'); page.wait_for_timeout(800)
+        check('OpenStreetMap is the background, with its credit', page.evaluate('map.hasLayer(osm) && !map.hasLayer(plain)') and '© OpenStreetMap contributors' in page.inner_text('.leaflet-control-attribution'))
+        ctx.unroute('https://tile.openstreetmap.org/**'); ctx.route('https://tile.openstreetmap.org/**', lambda r: r.abort())
+        page.goto(root + 'map.html'); page.wait_for_timeout(1500)
+        check('the plain map appears when OpenStreetMap cannot be reached', page.evaluate('map.hasLayer(plain) && !map.hasLayer(osm)') and 'Natural Earth' in page.inner_text('.leaflet-control-attribution') and 'OpenStreetMap' not in page.inner_text('.leaflet-control-attribution'))
         check('no page error in all of this', not [e for e in errors if 'usgs' not in e], errors)
         b.close()
     print(f'\n{len(failed)} failed' if failed else '\nAll passed')

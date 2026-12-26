@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code · AnaFay</title>
 <meta name="description" content="The scripts behind AnaFay.">
 <!-- head -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 148 148'%3E%3Crect x='-24' y='-24' width='148' height='148' rx='30' fill='%230B3A43'/%3E%3Cpath d='M37 5H59L24 94H2Z' fill='%23FF6A3D'/%3E%3Cpath d='M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z' fill='%23EAF6F5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/lang/lang.js"></script>
+<script src="assets/lang/tr.js"></script>
 <!-- /head -->
 </head>
 <body>
 <!-- header -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
-<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html">Methods</a><a href="code.html" aria-current="page">Code</a></nav></div>
+<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html">Methods</a><a href="code.html" aria-current="page">Code</a><a href="about.html">About</a></nav><div class="lang" role="group" aria-label="Language, dil" data-live hidden><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="tr" lang="tr">Türkçe</button></div></div>
 <div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
 </header>
 <!-- /header -->
@@ -27,6 +30,7 @@
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_faults.py">build_faults.py</a></td><td>Reads the ESHM20 fault shapefile and writes the fault file</td></tr>
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_basemap.py">build_basemap.py</a></td><td>Cuts the base map from Natural Earth</td></tr>
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_hero.py">build_hero.py</a></td><td>Draws the home page's background from the site's own data</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/tint_photo.py">tint_photo.py</a></td><td>Prepares the photos on the About page</td></tr>
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_provenance.py">build_provenance.py</a></td><td>Writes the provenance record with checksums</td></tr>
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_pages.py">build_pages.py</a></td><td>Writes the shared header, menu, footer and module list into each page</td></tr>
 <tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/tests/test_site.py">test_site.py</a></td><td>Checks the site in a browser against independent counts and distances</td></tr>

@@ -12,9 +12,11 @@ import glob, html, json, os, re, sys
 SITE = 'AnaFay'
 REPOSITORY = 'https://github.com/TRG-UCLA/AnaFay'
 MENU = [('Home', 'index.html'), ('Map', 'map.html'), ('Modules', 'modules.html'), ('Data', 'data.html'),
-        ('Methods', 'methods.html'), ('Code', 'code.html')]
+        ('Methods', 'methods.html'), ('Code', 'code.html'), ('About', 'about.html')]
 MARK = ('<path d="M37 5H59L24 94H2Z" fill="{b}"/>'       # the letter A: its left leg is a fault, its right side has slipped down along it
         '<path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="{a}"/>')
+LANGUAGES = ('<div class="lang" role="group" aria-label="Language, dil" data-live hidden><button type="button" data-lang="en" lang="en">English</button>'
+             '<button type="button" data-lang="tr" lang="tr">Türkçe</button></div>')      # assets/lang/lang.js shows it and makes it work
 e = html.escape
 
 
@@ -25,7 +27,8 @@ def modules():
 def head(up):
     icon = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 148 148'><rect x='-24' y='-24' width='148' height='148' rx='30' fill='#0B3A43'/>"
             + MARK.format(a='#EAF6F5', b='#FF6A3D').replace('"', "'") + '</svg>').replace('#', '%23').replace('<', '%3C').replace('>', '%3E')
-    return f'<link rel="icon" href="data:image/svg+xml,{icon}">\n<link rel="stylesheet" href="{up}assets/style.css">'
+    return (f'<link rel="icon" href="data:image/svg+xml,{icon}">\n<link rel="stylesheet" href="{up}assets/style.css">\n'
+            f'<script src="{up}assets/lang/lang.js"></script>\n<script src="{up}assets/lang/tr.js"></script>')
 
 
 def header(up, page):
@@ -35,7 +38,7 @@ def header(up, page):
                    for m in modules()['modules'] if m['page'])
     return (f'<a class="skip" href="#main">Skip to content</a>\n<header class="site-head">\n'
             f'<div class="row"><a class="brand" href="{up}index.html"><svg viewBox="0 0 100 100" aria-hidden="true">{MARK.format(a="#EAF6F5", b="#FF6A3D")}</svg>{SITE}</a>'
-            f'<nav aria-label="Pages">{menu}</nav></div>\n'
+            f'<nav aria-label="Pages">{menu}</nav>{LANGUAGES}</div>\n'
             f'<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules">{mods}</nav></div>\n</header>')
 
 

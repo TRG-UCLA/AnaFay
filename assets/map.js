@@ -6,8 +6,8 @@ const MIN_MAG = 4.5;
 const USGS = "https://earthquake.usgs.gov/fdsnws/event/1/query";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = n => Number(n).toLocaleString("en-US");
-const range = (a, b, unit = "") => (a === b ? `${a}` : `${a} to ${b}`) + unit;
+const {t, num} = AnaFay;                                         // text and numbers in the chosen language, assets/lang/lang.js
+const range = (a, b) => a === b ? num(a) : t("{a} to {b}", {a: num(a), b: num(b)});
 
 /* ---------- map and base map ---------- */
 const map = L.map("map", {preferCanvas: true, minZoom: 4, zoomSnap: 0.25, maxBounds: [[27, 12], [50, 60]]});
@@ -17,12 +17,14 @@ map.createPane("faults").style.zIndex = 410;
 map.createPane("quakes").style.zIndex = 420;
 const paneRenderer = pane => L.canvas({pane, tolerance: 4});
 const faultCanvas = paneRenderer("faults"), quakeCanvas = paneRenderer("quakes");
-const plain = L.layerGroup([], {attribution: 'Base map: <a href="https://www.naturalearthdata.com/">Natural Earth</a>'}).addTo(map);
+const plain = L.layerGroup();                                    // kept with the site; the other base map, and the one shown when OpenStreetMap fails
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
-L.control.layers({"Plain": plain, "OpenStreetMap": osm}, null, {position: "topright"}).addTo(map);
-L.control.scale({imperial: false}).addTo(map);
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, className: "osm"}).addTo(map);
+let osmTiles = 0, osmErrors = 0;
+osm.on("tileload", () => osmTiles++).on("tileerror", () => { if (!osmTiles && ++osmErrors >= 3 && map.hasLayer(osm)) { osm.remove(); plain.addTo(map); } });
+L.control.layers({"OpenStreetMap": osm, "Plain": plain}, null, {position: "topright"}).addTo(map);
+const scale = L.control.scale({imperial: false}).addTo(map);
+[map.getPane("mapPane"), map.attributionControl.getContainer(), scale.getContainer()].forEach(e => e.dataset.live = "");      // written here, not translated in place
 
 function drawBase(g) {
   const style = {land: {fillColor: "#F6F3EC", fillOpacity: 1, color: "#8FAFB3", weight: 1},
@@ -57,7 +59,7 @@ function download(name, type, text) {
 
 /* ---------- Katalog: earthquakes ---------- */
 let quakes = [], quakesShown = [];
-const quakeLayer = L.layerGroup([], {attribution: 'Earthquakes: <a href="https://earthquake.usgs.gov/">USGS</a>'}).addTo(map);
+const quakeLayer = L.layerGroup().addTo(map);
 const DEPTHS = [[35, "#0E7C86", "Shallower than 35 km"], [70, "#7A55B5", "35 to 70 km"], [Infinity, "#2B2350", "70 km or deeper"]];
 const radius = m => 2 * 1.75 ** (m - 4.5) * Math.min(1, Math.max(.45, .45 + (map.getZoom() - 4.5) * .37));      // smaller when zoomed out
 map.on("zoomend", () => quakeLayer.eachLayer(c => c.setRadius(radius(c.mag))));
@@ -76,11 +78,20 @@ function parseCSV(text) {                     // quoted fields may hold commas a
 }
 const toQuake = r => ({id: r.id, time: r.time, lat: +r.latitude, lon: +r.longitude, depth: r.depth === "" ? null : +r.depth,
   mag: +r.mag, magType: r.magType, place: r.place, year: +r.time.slice(0, 4)});
-const quakePopup = q => `<div class="pop"><b>Magnitude ${q.mag}</b>${esc(q.place)}<table>
-  <tr><td>Time</td><td>${esc(q.time.slice(0, 16).replace("T", " "))} UTC</td></tr>
-  <tr><td>Depth</td><td>${q.depth === null ? "not given" : q.depth + " km"}</td></tr>
-  <tr><td>Magnitude type</td><td>${esc(q.magType || "not given")}</td></tr></table>
-  <a href="https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(q.id)}" target="_blank" rel="noopener">USGS event page</a></div>`;
+/* USGS writes places as "12 km NNE of Elbistan, Turkey" */
+const COMPASS = {N: "K", S: "G", E: "D", W: "B"};
+function place(s) {
+  if (AnaFay.lang === "en" || !s) return s;
+  const m = /^(\d+) ?km ([NSEW]+) of (.+)$/.exec(s), name = m ? m[3] : s;
+  if (!m && AnaFay.has(name)) return t(name);
+  const cut = name.lastIndexOf(", "), where = cut > 0 ? name.slice(0, cut + 2) + t(name.slice(cut + 2)) : m ? name : t(name);
+  return m ? `${where} (${m[1]} km ${m[2].replace(/./g, c => COMPASS[c])})` : where;
+}
+const quakePopup = q => `<div class="pop"><b>${t("Magnitude {m}", {m: num(q.mag)})}</b>${esc(place(q.place))}<table>
+  <tr><td>${t("Time")}</td><td>${esc(q.time.slice(0, 16).replace("T", " "))} UTC</td></tr>
+  <tr><td>${t("Depth")}</td><td>${q.depth === null ? t("not given") : num(q.depth) + " km"}</td></tr>
+  <tr><td>${t("Magnitude type")}</td><td>${esc(q.magType || t("not given"))}</td></tr></table>
+  <a href="https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(q.id)}" target="_blank" rel="noopener">${t("USGS event page")}</a></div>`;
 
 function applyQuakes() {
   const m = readRange("q-mag-min", "q-mag-max"), y = readRange("q-year-min", "q-year-max"), d = readRange("q-depth-min", "q-depth-max");
@@ -96,8 +107,8 @@ function applyQuakes() {
       .bindPopup(() => quakePopup(q)).addTo(quakeLayer);
     c.mag = q.mag;
   });
-  $("q-count").innerHTML = `<strong>${num(quakesShown.length)}</strong> of ${num(quakes.length)} earthquakes`;
-  $("tab-quakes-n").textContent = num(quakesShown.length) + " earthquakes";
+  $("q-count").innerHTML = t("<strong>{n}</strong> of {all} earthquakes", {n: num(quakesShown.length), all: num(quakes.length)});
+  $("tab-quakes-n").textContent = t("{n} earthquakes", {n: num(quakesShown.length)});
   drawDecades(); drawLargest();
 }
 function drawDecades() {
@@ -108,17 +119,19 @@ function drawDecades() {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = counts.map((c, i) => { const h = (H - B - T) * c / top, x = i * bw;
     return `<rect x="${x + 1.5}" y="${H - B - h}" width="${bw - 3}" height="${h}" fill="#0E7C86"/>`
-      + (c ? `<text x="${x + bw / 2}" y="${H - B - h - 4}" text-anchor="middle" fill="#51676C" font-size="11">${c}</text>` : "")
-      + (i % 2 ? "" : `<text x="${i === 0 ? 0 : i === n - 1 ? W : x + bw / 2}" y="${H - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" fill="#14262A">${from + i * 10}s</text>`); }).join("")
+      + (c ? `<text x="${x + bw / 2}" y="${H - B - h - 4}" text-anchor="middle" fill="#51676C" font-size="11">${num(c)}</text>` : "")
+      + (i % 2 ? "" : `<text x="${i === 0 ? 0 : i === n - 1 ? W : x + bw / 2}" y="${H - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" fill="#14262A">${t(`${from + i * 10}s`)}</text>`); }).join("")
     + `<line x1="0" x2="${W}" y1="${H - B + .5}" y2="${H - B + .5}" stroke="#14262A"/>`;
-  svg.setAttribute("aria-label", "Earthquakes shown, by decade: " + counts.map((c, i) => `${from + i * 10}s ${c}`).join(", "));
+  svg.setAttribute("aria-label", t("Earthquakes shown, by decade:") + " " + counts.map((c, i) => `${t(`${from + i * 10}s`)} ${num(c)}`).join(", "));
 }
 function drawLargest() {
   const list = [...quakesShown].sort((a, b) => b.mag - a.mag).slice(0, 6);
-  $("q-largest").innerHTML = list.map((q, i) => `<tr><td><button class="link" data-i="${i}">${esc(q.place)}</button><br><span class="fine">${q.time.slice(0, 10)}</span></td><td>M ${q.mag}</td></tr>`).join("");
+  $("q-largest").innerHTML = list.map((q, i) => `<tr><td><button class="link" data-i="${i}">${esc(place(q.place))}</button><br><span class="fine">${q.time.slice(0, 10)}</span></td><td>M ${num(q.mag)}</td></tr>`).join("");
   $("q-largest").querySelectorAll("button").forEach(b => b.onclick = () => { const q = list[b.dataset.i];
     $("q-show").checked = true; quakeLayer.addTo(map); map.setView([q.lat, q.lon], 8); L.popup().setLatLng([q.lat, q.lon]).setContent(quakePopup(q)).openOn(map); });
 }
+let live = () => t("Checking USGS for newer earthquakes.");
+const drawLive = () => $("q-live").textContent = live();
 async function addRecent() {                  // events after the file was made come from USGS as the page opens
   const url = `${USGS}?format=csv&eventtype=earthquake&starttime=${SNAPSHOT_END}&minmagnitude=${MIN_MAG}&minlatitude=${REGION.south}&maxlatitude=${REGION.north}&minlongitude=${REGION.west}&maxlongitude=${REGION.east}&orderby=time-asc`;
   try {
@@ -127,10 +140,11 @@ async function addRecent() {                  // events after the file was made 
     const have = new Set(quakes.map(q => q.id));
     const fresh = parseCSV(await r.text()).map(toQuake).filter(q => q.id && !have.has(q.id));
     quakes = quakes.concat(fresh);
-    $("q-live").textContent = fresh.length ? `Up to date: ${fresh.length} earthquake${fresh.length > 1 ? "s" : ""} since ${SNAPSHOT_END} added from USGS just now.`
-      : `Up to date: USGS lists none since ${SNAPSHOT_END}.`;
+    live = () => t(!fresh.length ? "Up to date: USGS lists none since {date}." : fresh.length === 1 ? "Up to date: 1 earthquake since {date} added from USGS just now."
+      : "Up to date: {n} earthquakes since {date} added from USGS just now.", {n: num(fresh.length), date: SNAPSHOT_END});
     if (fresh.length) { applyQuakes(); drawSite(); }
-  } catch { $("q-live").textContent = `The list ends on ${SNAPSHOT_END}. USGS could not be reached for later earthquakes.`; }
+  } catch { live = () => t("The list ends on {date}. USGS could not be reached for later earthquakes.", {date: SNAPSHOT_END}); }
+  drawLive();
 }
 const csvField = v => /[",\n]/.test(v ?? "") ? `"${String(v).replace(/"/g, '""')}"` : v ?? "";
 $("q-download").onclick = () => download("anafay_earthquakes.csv", "text/csv", "time,latitude,longitude,depth_km,magnitude,magnitude_type,usgs_id,place\n"
@@ -138,19 +152,19 @@ $("q-download").onclick = () => download("anafay_earthquakes.csv", "text/csv", "
 
 /* ---------- Fay: faults ---------- */
 let faults = [], faultsShown = [];
-const faultLayer = L.layerGroup([], {attribution: 'Faults: <a href="https://doi.org/10.12686/ESHM20-MAIN-DATASETS">ESHM20</a>, CC BY 4.0'}).addTo(map);
+const faultLayer = L.layerGroup().addTo(map);
 const SLIP = [[1, "#D59A7D", 1.8, "Less than 1"], [5, "#D9602F", 2.6, "1 to 5"], [10, "#A8280F", 3.8, "5 to 10"], [Infinity, "#5A0D0A", 5.2, "10 or more"]];
 const slipBin = p => SLIP.find(b => p.slip_rate_mean_mm_yr < b[0]);
 const STYLE_NAMES = {"right-lateral": "Right-lateral strike-slip", "left-lateral": "Left-lateral strike-slip", normal: "Normal", reverse: "Reverse"};
 const DATASETS = {TURFSM2020_D05: "Türkiye fault-source set (TURFSM2020)", "GreDaSS_2.0_D05": "Greek Database of Seismogenic Sources (GreDaSS)", EDSFTOP001_D05: "European Database of Seismogenic Faults (EDSF)"};
 const r1 = x => +x.toFixed(1), r2 = x => +x.toFixed(2);
-const faultPopup = p => `<div class="pop"><b>Fault ${esc(p.id)}</b>${STYLE_NAMES[p.style]}<table>
-  <tr><td>Slip rate</td><td>${range(r2(p.slip_rate_min_mm_yr), r2(p.slip_rate_max_mm_yr), " mm/yr")}</td></tr>
-  <tr><td>Length</td><td>${r1(p.length_km)} km</td></tr>
-  <tr><td>Depth</td><td>${range(p.depth_top_km, p.depth_bottom_km, " km")}</td></tr>
-  <tr><td>Dip</td><td>${range(p.dip_min, p.dip_max, "°")}</td></tr>
-  <tr><td>Rake</td><td>${range(p.rake_min, p.rake_max, "°")}</td></tr>
-  <tr><td>From</td><td>${esc(DATASETS[p.source_dataset] || p.source_dataset)}</td></tr></table></div>`;
+const faultPopup = p => `<div class="pop"><b>${t("Fault {id}", {id: esc(p.id)})}</b>${t(STYLE_NAMES[p.style])}<table>
+  <tr><td>${t("Slip rate")}</td><td>${range(r2(p.slip_rate_min_mm_yr), r2(p.slip_rate_max_mm_yr))} ${t("mm/yr")}</td></tr>
+  <tr><td>${t("Length")}</td><td>${num(r1(p.length_km))} km</td></tr>
+  <tr><td>${t("Depth")}</td><td>${range(p.depth_top_km, p.depth_bottom_km)} km</td></tr>
+  <tr><td>${t("Dip")}</td><td>${range(p.dip_min, p.dip_max)}°</td></tr>
+  <tr><td>${t("Rake")}</td><td>${range(p.rake_min, p.rake_max)}°</td></tr>
+  <tr><td>${t("From")}</td><td>${esc(p.source_dataset in DATASETS ? t(DATASETS[p.source_dataset]) : p.source_dataset)}</td></tr></table></div>`;
 
 function applyFaults() {
   const s = readRange("f-slip-min", "f-slip-max"), l = readRange("f-len-min", "f-len-max");
@@ -165,8 +179,8 @@ function applyFaults() {
     L.polyline(f.geometry.coordinates.map(([x, y]) => [y, x]), {renderer: faultCanvas, pane: "faults", color: b[1], weight: b[2], opacity: .95})
       .bindPopup(() => faultPopup(f.properties)).addTo(faultLayer);
   });
-  $("f-count").innerHTML = `<strong>${num(faultsShown.length)}</strong> of ${num(faults.length)} faults`;
-  $("tab-faults-n").textContent = num(faultsShown.length) + " faults";
+  $("f-count").innerHTML = t("<strong>{n}</strong> of {all} faults", {n: num(faultsShown.length), all: num(faults.length)});
+  $("tab-faults-n").textContent = t("{n} faults", {n: num(faultsShown.length)});
 }
 $("f-download").onclick = () => download("anafay_faults.geojson", "application/geo+json", JSON.stringify({type: "FeatureCollection",
   source: "Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS, CC BY 4.0. Selection and renamed attributes by AnaFay. For Türkiye, ESHM20 cites MTA's active fault database among its sources: Emre et al. (2018), Active fault database of Turkey, https://doi.org/10.1007/s10518-016-0041-2",
@@ -207,21 +221,21 @@ function setSite(lat, lon, move) {
 function drawSite() {
   siteLayer.clearLayers();
   $("s-out").hidden = !site;
-  if (!site) return;
+  if (!site) { $("tab-site-n").textContent = t("None chosen"); return; }
   const within = +$("s-within").value, near = nearSite(site, within);
   L.circle(site, {radius: within * 1000, color: "#14262A", weight: 1.5, dashArray: "6 5", fill: false, interactive: false}).addTo(siteLayer);
   L.circleMarker(site, {radius: 7, color: "#fff", weight: 2.5, fillColor: "#14262A", fillOpacity: 1, interactive: false, pane: "quakes", renderer: quakeCanvas}).addTo(siteLayer);
-  $("s-faults-n").textContent = `${num(near.faults.length)} fault${near.faults.length === 1 ? "" : "s"} within ${within} km`;
-  $("s-faults").innerHTML = near.faults.slice(0, 6).map(({p, km}) => `<tr><td>${esc(p.id)}<br><span class="fine">${STYLE_NAMES[p.style]}</span></td><td>${range(r2(p.slip_rate_min_mm_yr), r2(p.slip_rate_max_mm_yr))}</td><td>${km.toFixed(1)} km</td></tr>`).join("");
+  $("s-faults-n").textContent = t(near.faults.length === 1 ? "1 fault within {km} km" : "{n} faults within {km} km", {n: num(near.faults.length), km: within});
+  $("s-faults").innerHTML = near.faults.slice(0, 6).map(({p, km}) => `<tr><td>${esc(p.id)}<br><span class="fine">${t(STYLE_NAMES[p.style])}</span></td><td>${range(r2(p.slip_rate_min_mm_yr), r2(p.slip_rate_max_mm_yr))}</td><td>${num(km, 1)} km</td></tr>`).join("");
   $("s-faults-t").hidden = !near.faults.length;
-  $("s-quakes-n").textContent = `${num(near.quakes.length)} earthquake${near.quakes.length === 1 ? "" : "s"} within ${within} km`;
-  $("s-quakes").innerHTML = near.quakes.slice(0, 6).map(({q, km}) => `<tr><td>${esc(q.place)}<br><span class="fine">${q.time.slice(0, 10)}</span></td><td>${q.mag}</td><td>${km.toFixed(1)} km</td></tr>`).join("");
+  $("s-quakes-n").textContent = t(near.quakes.length === 1 ? "1 earthquake within {km} km" : "{n} earthquakes within {km} km", {n: num(near.quakes.length), km: within});
+  $("s-quakes").innerHTML = near.quakes.slice(0, 6).map(({q, km}) => `<tr><td>${esc(place(q.place))}<br><span class="fine">${q.time.slice(0, 10)}</span></td><td>${num(q.mag)}</td><td>${num(km, 1)} km</td></tr>`).join("");
   $("s-quakes-t").hidden = !near.quakes.length;
-  $("tab-site-n").textContent = `${site[0].toFixed(2)}, ${site[1].toFixed(2)}`;
+  $("tab-site-n").textContent = `${num(site[0], 2)}${AnaFay.lang === "tr" ? "; " : ", "}${num(site[1], 2)}`;
 }
 map.on("click", e => { if (current === "site") setSite(e.latlng.lat, e.latlng.lng); });
 $("site-form").onsubmit = e => { e.preventDefault();
-  const v = ["s-lat", "s-lon"].map(id => $(id).value.trim() === "" ? NaN : Number($(id).value)); setSite(v[0], v[1], true); };
+  const v = ["s-lat", "s-lon"].map(id => $(id).value.trim() === "" ? NaN : Number($(id).value.trim().replace(",", "."))); setSite(v[0], v[1], true); };
 $("s-within").onchange = drawSite;
 
 /* ---------- the three parts ---------- */
@@ -248,11 +262,30 @@ $("q-reset").onclick = () => { document.querySelectorAll("#part-quakes input[typ
 $("f-reset").onclick = () => { document.querySelectorAll("#part-faults input[type=number]").forEach(i => i.value = ""); document.querySelectorAll("[name=f-style]").forEach(b => b.checked = true); applyFaults(); };
 $("q-show").onchange = e => e.target.checked ? quakeLayer.addTo(map) : quakeLayer.remove();
 $("f-show").onchange = e => e.target.checked ? faultLayer.addTo(map) : faultLayer.remove();
-$("q-key").innerHTML = DEPTHS.map(d => `<li><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="${d[1]}" fill-opacity=".25" stroke="${d[1]}" stroke-width="1.5"/></svg>${d[2]}</li>`).join("");
-$("f-key").innerHTML = SLIP.map(b => `<li><svg width="34" height="10"><line x1="1" x2="33" y1="5" y2="5" stroke="${b[1]}" stroke-width="${b[2]}"/></svg>${b[3]}</li>`).join("");
+function drawKeys() {
+$("q-key").innerHTML = DEPTHS.map(d => `<li><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="${d[1]}" fill-opacity=".25" stroke="${d[1]}" stroke-width="1.5"/></svg>${t(d[2])}</li>`).join("");
+$("f-key").innerHTML = SLIP.map(b => `<li><svg width="34" height="10"><line x1="1" x2="33" y1="5" y2="5" stroke="${b[1]}" stroke-width="${b[2]}"/></svg>${t(b[3])}</li>`).join("");
+}
 new ResizeObserver(() => { if (quakes.length && current === "quakes") drawDecades(); }).observe($("panel"));
 
+/* ---------- language ---------- */
+const CREDITS = [[osm, "Base map", '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> {contributors}'],
+  [plain, "Base map", '<a href="https://www.naturalearthdata.com/">Natural Earth</a>'], [quakeLayer, "Earthquakes", '<a href="https://earthquake.usgs.gov/">USGS</a>'],
+  [faultLayer, "Faults", '<a href="https://doi.org/10.12686/ESHM20-MAIN-DATASETS">ESHM20</a>, CC BY 4.0']];
+function drawText() {                         // everything this script writes, in the chosen language
+  map.closePopup();
+  CREDITS.forEach(([layer, name, link]) => { const on = map.hasLayer(layer), c = map.attributionControl, old = layer.options.attribution;
+    if (on && old) c.removeAttribution(old);
+    layer.options.attribution = `${t(name)}: ${link.replace("{contributors}", t("contributors"))}`;
+    if (on) c.addAttribution(layer.options.attribution); });
+  drawKeys(); drawLive(); drawSite();
+  if (quakes.length) { applyFaults(); applyQuakes(); }
+  else ["quakes", "faults"].forEach(x => $(`tab-${x}-n`).textContent = t("Loading"));
+}
+document.addEventListener("languagechange", drawText);
+
 const get = (url, kind) => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r[kind](); });
+drawText();
 openTab("quakes", true); fromHash();
 if (current === "faults") { $("q-show").checked = false; quakeLayer.remove(); }       // opened for the faults: keep them clear
 Promise.all([get("data/basemap/region.geojson", "json"), get("data/faults/eshm20_faults.geojson", "json"), get("data/catalog/usgs_m45.csv", "text")]).then(([base, f, q]) => {

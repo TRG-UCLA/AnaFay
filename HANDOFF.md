@@ -9,6 +9,7 @@ Read this first, then `README.md`.
 - **Hazard first, then risk.**
 - **Modeled on ShakeReady:** static pages on GitHub Pages, data and code in one public repository, a provenance record, and
   the modules always visible in the second row of the menu.
+- **English and Turkish.** Every text has both. How it works, and how a module joins in: `assets/lang/README.md`.
 - **Its own look.** Deep sea green with fault orange, so that the two sites are not mistaken for each other. Same typeface, Archivo.
 - **This repository is public.** Do not put unpublished research, names of people who have not agreed, or restricted data in it.
 - **MTA's fault maps are not used.** MTA asks for written permission. AFAD's terms are not known.
@@ -26,7 +27,6 @@ They are listed with their reasons on the Methods page (`tools/provenance_source
 
 ## Open
 
-1. A page listing the people behind AnaFay, once they are confirmed.
-2. A Turkish version of the text.
-3. A merged catalog with one magnitude scale, using Turkish sources if their terms allow.
-4. The site hazard tool in `tehlike/`.
+1. Photos and affiliations on the About page.
+2. A merged catalog with one magnitude scale, using Turkish sources if their terms allow.
+3. The site hazard tool in `tehlike/`.
