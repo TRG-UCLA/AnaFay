@@ -67,6 +67,9 @@ AnaFay.add("tr", {
   "AnaFay is an open platform of tools and data for seismic hazard in Türkiye, built one module at a time.":
     "AnaFay, Türkiye'nin deprem tehlikesi için modül modül geliştirilen açık bir araç ve veri platformudur.",
   "Developers": "Geliştiriciler",
+  "Kemal Onder Cetin": "Kemal Önder Çetin",
+  "Ertugrul Taciroglu": "Ertuğrul Taciroğlu",
+  "Arda Sahin": "Arda Şahin",
   "Professor": "Profesör",
   "Ph.D. Candidate": "Doktora adayı",
   "Department of Civil Engineering, Middle East Technical University": "İnşaat Mühendisliği Bölümü, Orta Doğu Teknik Üniversitesi",
@@ -368,6 +371,5 @@ AnaFay.add("tr", {
 
   /* ---------- the same in both languages ---------- */
   ...Object.fromEntries(["AnaFay", "Katalog", "Fay", "Tehlike", "Saha", "Tasarım", "Sarsıntı", "Risk", "M", "CSV", "GeoJSON", "25 km", "50 km", "100 km", "200 km", "OpenStreetMap",
-    "build_catalog.py", "tint_photo.py", "build_faults.py", "build_basemap.py", "build_hero.py", "build_provenance.py", "build_pages.py", "test_site.py",
-    "Kemal Onder Cetin", "Ertugrul Taciroglu", "Arda Sahin", "Mohammad Askari"].map(s => [s, s])),
+    "build_catalog.py", "tint_photo.py", "build_faults.py", "build_basemap.py", "build_hero.py", "build_provenance.py", "build_pages.py", "test_site.py", "Mohammad Askari"].map(s => [s, s])),
 });
