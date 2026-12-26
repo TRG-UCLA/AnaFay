@@ -1,0 +1,36 @@
+{
+  "about": "Facts about each source that cannot be computed. tools/build_provenance.py adds checksums, sizes and counts and writes data/provenance.json.",
+  "datasets": [
+    {"id": "earthquakes", "title": "Earthquakes, magnitude 4.5 and larger", "file": "data/catalog/usgs_m45.csv", "script": "tools/build_catalog.py",
+     "source": {"title": "ANSS Comprehensive Earthquake Catalog (ComCat)", "publisher": "U.S. Geological Survey", "retrieved": "2026-12-26",
+       "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&eventtype=earthquake&starttime=1900-01-01&endtime=2026-12-26&minmagnitude=4.5&minlatitude=35.0&maxlatitude=43.0&minlongitude=25.0&maxlongitude=46.0&orderby=time-asc",
+       "terms": "Public domain. USGS asks for credit.", "files": ["sources/usgs.csv"]},
+     "processing": ["Downloaded every earthquake of magnitude 4.5 or larger in the region from 1900 to the end of 25 December 2026 (UTC).", "Kept eight columns. No value was changed, no magnitude converted, no aftershock removed.", "The map page asks USGS for later earthquakes each time it opens. Those are not in the file."]},
+    {"id": "faults", "title": "Crustal fault sources", "file": "data/faults/eshm20_faults.geojson", "script": "tools/build_faults.py",
+     "source": {"title": "Danciu, L., Nandan, S., Reyes, C., Basili, R., Weatherill, G., Beauval, C., Rovida, A., Vilanova, S., Sesetyan, K., Bard, P.-Y., Cotton, F., Wiemer, S., and Giardini, D. (2021). Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20)", "publisher": "EFEHR. File eshm20_fs_model_v09e, repository commit fbd334de", "retrieved": "2026-12-26",
+       "url": "https://doi.org/10.12686/ESHM20-MAIN-DATASETS", "download": "https://gitlab.seismo.ethz.ch/efehr/eshm20/-/tree/master/input_shapefiles/eshm20_input_e_fs_model",
+       "terms": "Creative Commons Attribution 4.0 (CC BY 4.0). Changes made are listed under Processing.", "files": ["sources/eshm20_fs_model_v09e.shp", "sources/eshm20_fs_model_v09e.dbf"]},
+     "processing": ["Kept the faults with at least one point of their trace in the region.", "Kept 16 attributes and gave them plain names. Coordinates were rounded to five decimals (about a meter) and values to four.", "The four fault-type codes were written out: NN normal, RR reverse, RL right-lateral, LL left-lateral."]},
+    {"id": "basemap", "title": "Base map", "file": "data/basemap/region.geojson", "script": "tools/build_basemap.py",
+     "source": {"title": "Natural Earth 1:10m land, lakes, boundary lines and populated places", "publisher": "Natural Earth", "retrieved": "2026-12-26", "url": "https://www.naturalearthdata.com/", "download": "https://github.com/nvkelso/natural-earth-vector",
+       "terms": "Public domain.", "files": ["sources/naturalearth/ne_10m_land.geojson", "sources/naturalearth/ne_10m_lakes.geojson", "sources/naturalearth/ne_10m_admin_0_boundary_lines_land.geojson", "sources/naturalearth/ne_10m_populated_places_simple.geojson"]},
+     "processing": ["Cut to a frame around the region and simplified to about 800 m.", "City names were set to their Turkish spelling."]}
+  ],
+  "decisions": [
+    {"id": "KT-01", "topic": "Region", "choice": "A box from 25° to 46° E and 35° to 43° N, not the border of Türkiye.", "basis": "Earthquakes and faults outside a border still shake the ground inside it."},
+    {"id": "KT-02", "topic": "Smallest magnitude", "choice": "4.5", "basis": "Close to what USGS lists worldwide in recent decades. Smaller events in Türkiye need AFAD's or Kandilli's catalogs."},
+    {"id": "KT-03", "topic": "Magnitude scales", "choice": "Shown as USGS lists them, unconverted. The type is given for each earthquake.", "basis": "Converting to moment magnitude is a modeling step that belongs to the merged catalog."},
+    {"id": "FY-01", "topic": "Fault source", "choice": "The ESHM20 fault sources alone.", "basis": "Openly licensed and used in a published hazard model. MTA's maps need written permission. GEM's active faults carry a share-alike license, so they are left for a separate file."},
+    {"id": "FY-02", "topic": "Slip rate for color and filter", "choice": "ESHM20's mean slip rate, the average of its lowest and highest.", "basis": "The range is shown for every fault, because it is often wide."},
+    {"id": "FY-03", "topic": "Largest magnitude", "choice": "Not shown.", "basis": "ESHM20's file holds several, from different methods. They will be added once their definitions are confirmed in its documentation."},
+    {"id": "FY-04", "topic": "Subduction", "choice": "The Hellenic and Cyprus arcs are not in the fault layer.", "basis": "ESHM20 keeps them in separate files as three-dimensional surfaces."},
+    {"id": "NR-01", "topic": "Distance to a fault", "choice": "Shortest distance along the surface to the mapped trace.", "basis": "It does not account for dip, so a dipping fault can be closer at depth than the distance shown."},
+    {"id": "BM-01", "topic": "Borders", "choice": "Only lines Natural Earth marks as international boundaries. Lines inside Cyprus are not drawn, and no country is named.", "basis": "The map is about earthquakes and takes no position on borders."}
+  ],
+  "limits": [
+    "The earthquake list is not complete for its whole length. Before the 1960s many earthquakes under magnitude 5.5 to 6 are missing, so rates cannot be read from it.",
+    "The fault sources are simplified for a continent-wide model. They do not show where the ground could break.",
+    "Fault data predate MTA's 2026 active fault map and the February 2023 earthquakes.",
+    "Nothing on this site is a hazard estimate yet."
+  ]
+}

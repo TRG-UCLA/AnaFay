@@ -1,0 +1,13 @@
+# Terms of the data
+
+The license in the repository's `LICENSE` file covers the code. The data files keep the terms of their sources:
+
+| File | Source | Terms |
+|---|---|---|
+| `catalog/usgs_m45.csv` | U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog | Public domain. Please credit USGS. |
+| `faults/eshm20_faults.geojson` | Danciu et al. (2021), Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20), https://doi.org/10.12686/ESHM20-MAIN-DATASETS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This is an adapted copy: faults in one region, fewer attributes, new attribute names. |
+| `basemap/region.geojson` | Natural Earth | Public domain. |
+
+`provenance.json` records what was done to each file, with checksums. `assets/hero.svg` is drawn from the first two files, so it carries the credit to ESHM20 under CC BY 4.0. Leaflet and the Archivo typeface are under their own licenses, kept beside them in `assets/`.
+
+Do not add data here unless its terms allow it to be republished. MTA's active fault maps may not be republished or altered without MTA's written permission.

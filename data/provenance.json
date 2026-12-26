@@ -1,0 +1,178 @@
+{
+ "about": "Where each data file of AnaFay came from. Written by tools/build_provenance.py; do not edit by hand.",
+ "datasets": [
+  {
+   "id": "earthquakes",
+   "title": "Earthquakes, magnitude 4.5 and larger",
+   "file": {
+    "path": "data/catalog/usgs_m45.csv",
+    "records": 2898,
+    "bytes": 266803,
+    "sha256": "eee501015adc1a0584002b58f6795d0d6816db88b015555e668b1a0fa7abce25"
+   },
+   "script": "tools/build_catalog.py",
+   "source": {
+    "title": "ANSS Comprehensive Earthquake Catalog (ComCat)",
+    "publisher": "U.S. Geological Survey",
+    "retrieved": "2026-12-26",
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&eventtype=earthquake&starttime=1900-01-01&endtime=2026-12-26&minmagnitude=4.5&minlatitude=35.0&maxlatitude=43.0&minlongitude=25.0&maxlongitude=46.0&orderby=time-asc",
+    "terms": "Public domain. USGS asks for credit.",
+    "files": [
+     {
+      "name": "usgs.csv",
+      "bytes": 491469,
+      "sha256": "11fa9e53d419f8c7aa54b77164b490d8d70a51fc1aaf3f5064a0a449d212a86b"
+     }
+    ]
+   },
+   "processing": [
+    "Downloaded every earthquake of magnitude 4.5 or larger in the region from 1900 to the end of 25 December 2026 (UTC).",
+    "Kept eight columns. No value was changed, no magnitude converted, no aftershock removed.",
+    "The map page asks USGS for later earthquakes each time it opens. Those are not in the file."
+   ]
+  },
+  {
+   "id": "faults",
+   "title": "Crustal fault sources",
+   "file": {
+    "path": "data/faults/eshm20_faults.geojson",
+    "records": 347,
+    "bytes": 247660,
+    "sha256": "7e9d0f07e5bafc6a376977e39e5a8ca5583b8cbfb5819ea8085d69a718ccf75d"
+   },
+   "script": "tools/build_faults.py",
+   "source": {
+    "title": "Danciu, L., Nandan, S., Reyes, C., Basili, R., Weatherill, G., Beauval, C., Rovida, A., Vilanova, S., Sesetyan, K., Bard, P.-Y., Cotton, F., Wiemer, S., and Giardini, D. (2021). Main Datasets of the 2020 Update of the European Seismic Hazard Model (ESHM20)",
+    "publisher": "EFEHR. File eshm20_fs_model_v09e, repository commit fbd334de",
+    "retrieved": "2026-12-26",
+    "url": "https://doi.org/10.12686/ESHM20-MAIN-DATASETS",
+    "download": "https://gitlab.seismo.ethz.ch/efehr/eshm20/-/tree/master/input_shapefiles/eshm20_input_e_fs_model",
+    "terms": "Creative Commons Attribution 4.0 (CC BY 4.0). Changes made are listed under Processing.",
+    "files": [
+     {
+      "name": "eshm20_fs_model_v09e.shp",
+      "bytes": 292124,
+      "sha256": "3a0933c404ce03d2a0eef2a352cfc4af485a231e4f10dde1ec39feb7fd654e78"
+     },
+     {
+      "name": "eshm20_fs_model_v09e.dbf",
+      "bytes": 5933749,
+      "sha256": "ae1c6a9384f4ef0a577fc945df42d87ccf8307cb4bf74c38bf598a9d1bb9adf2"
+     }
+    ]
+   },
+   "processing": [
+    "Kept the faults with at least one point of their trace in the region.",
+    "Kept 16 attributes and gave them plain names. Coordinates were rounded to five decimals (about a meter) and values to four.",
+    "The four fault-type codes were written out: NN normal, RR reverse, RL right-lateral, LL left-lateral."
+   ]
+  },
+  {
+   "id": "basemap",
+   "title": "Base map",
+   "file": {
+    "path": "data/basemap/region.geojson",
+    "records": 28,
+    "bytes": 156942,
+    "sha256": "744478963685c09b8f3d7e76fa14d449b591416a10928113c2a5021e9d0b9e9c"
+   },
+   "script": "tools/build_basemap.py",
+   "source": {
+    "title": "Natural Earth 1:10m land, lakes, boundary lines and populated places",
+    "publisher": "Natural Earth",
+    "retrieved": "2026-12-26",
+    "url": "https://www.naturalearthdata.com/",
+    "download": "https://github.com/nvkelso/natural-earth-vector",
+    "terms": "Public domain.",
+    "files": [
+     {
+      "name": "ne_10m_land.geojson",
+      "bytes": 10157965,
+      "sha256": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416"
+     },
+     {
+      "name": "ne_10m_lakes.geojson",
+      "bytes": 5043554,
+      "sha256": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9"
+     },
+     {
+      "name": "ne_10m_admin_0_boundary_lines_land.geojson",
+      "bytes": 2284669,
+      "sha256": "74d9c16229c095fde65943a9919e337682f044bcebccb120764f38edf3b70f4a"
+     },
+     {
+      "name": "ne_10m_populated_places_simple.geojson",
+      "bytes": 4932147,
+      "sha256": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f"
+     }
+    ]
+   },
+   "processing": [
+    "Cut to a frame around the region and simplified to about 800 m.",
+    "City names were set to their Turkish spelling."
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "id": "KT-01",
+   "topic": "Region",
+   "choice": "A box from 25° to 46° E and 35° to 43° N, not the border of Türkiye.",
+   "basis": "Earthquakes and faults outside a border still shake the ground inside it."
+  },
+  {
+   "id": "KT-02",
+   "topic": "Smallest magnitude",
+   "choice": "4.5",
+   "basis": "Close to what USGS lists worldwide in recent decades. Smaller events in Türkiye need AFAD's or Kandilli's catalogs."
+  },
+  {
+   "id": "KT-03",
+   "topic": "Magnitude scales",
+   "choice": "Shown as USGS lists them, unconverted. The type is given for each earthquake.",
+   "basis": "Converting to moment magnitude is a modeling step that belongs to the merged catalog."
+  },
+  {
+   "id": "FY-01",
+   "topic": "Fault source",
+   "choice": "The ESHM20 fault sources alone.",
+   "basis": "Openly licensed and used in a published hazard model. MTA's maps need written permission. GEM's active faults carry a share-alike license, so they are left for a separate file."
+  },
+  {
+   "id": "FY-02",
+   "topic": "Slip rate for color and filter",
+   "choice": "ESHM20's mean slip rate, the average of its lowest and highest.",
+   "basis": "The range is shown for every fault, because it is often wide."
+  },
+  {
+   "id": "FY-03",
+   "topic": "Largest magnitude",
+   "choice": "Not shown.",
+   "basis": "ESHM20's file holds several, from different methods. They will be added once their definitions are confirmed in its documentation."
+  },
+  {
+   "id": "FY-04",
+   "topic": "Subduction",
+   "choice": "The Hellenic and Cyprus arcs are not in the fault layer.",
+   "basis": "ESHM20 keeps them in separate files as three-dimensional surfaces."
+  },
+  {
+   "id": "NR-01",
+   "topic": "Distance to a fault",
+   "choice": "Shortest distance along the surface to the mapped trace.",
+   "basis": "It does not account for dip, so a dipping fault can be closer at depth than the distance shown."
+  },
+  {
+   "id": "BM-01",
+   "topic": "Borders",
+   "choice": "Only lines Natural Earth marks as international boundaries. Lines inside Cyprus are not drawn, and no country is named.",
+   "basis": "The map is about earthquakes and takes no position on borders."
+  }
+ ],
+ "limits": [
+  "The earthquake list is not complete for its whole length. Before the 1960s many earthquakes under magnitude 5.5 to 6 are missing, so rates cannot be read from it.",
+  "The fault sources are simplified for a continent-wide model. They do not show where the ground could break.",
+  "Fault data predate MTA's 2026 active fault map and the February 2023 earthquakes.",
+  "Nothing on this site is a hazard estimate yet."
+ ]
+}

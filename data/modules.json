@@ -1,0 +1,23 @@
+{
+  "about": "AnaFay's modules, in the order they are listed. Names and order are set here. After an edit run: python3 tools/build_pages.py",
+  "status": {"available": "Available", "building": "In development", "planned": "Planned"},
+  "modules": [
+    {"id": "katalog", "name": "Katalog", "english": "Earthquake catalog", "status": "available", "page": "map.html#earthquakes",
+     "text": "Earthquakes of magnitude 4.5 and larger in and around Türkiye since 1900, on a map, with filters and a download.",
+     "from": "USGS. A merged catalog with one magnitude scale is the next step."},
+    {"id": "fay", "name": "Fay", "english": "Faults and slip rates", "status": "available", "page": "map.html#faults",
+     "text": "The crustal faults of the 2020 European hazard model, with geometry, style and slip rate for each.",
+     "from": "ESHM20. Other fault data will be added as their terms allow."},
+    {"id": "tehlike", "name": "Tehlike", "english": "Ground-shaking hazard", "status": "building", "page": "tehlike/",
+     "text": "Hazard curves and response spectra for a site in Türkiye. A national hazard model follows.",
+     "from": "ESHM20, computed with OpenQuake."},
+    {"id": "saha", "name": "Saha", "english": "Site conditions and records", "status": "planned", "page": null,
+     "text": "Ground conditions, and checks of ground motion models against recorded earthquakes.", "from": ""},
+    {"id": "tasarim", "name": "Tasarım", "english": "Design ground motions", "status": "planned", "page": null,
+     "text": "Design spectra from mapped values and site class. AFAD remains the official source.", "from": ""},
+    {"id": "sarsinti", "name": "Sarsıntı", "english": "Scenario shaking", "status": "planned", "page": null,
+     "text": "Maps of the shaking a chosen earthquake could cause.", "from": ""},
+    {"id": "risk", "name": "Risk", "english": "Exposure, fragility and loss", "status": "planned", "page": null,
+     "text": "What the shaking could do to buildings and infrastructure. It builds on the hazard modules, so it comes after them.", "from": ""}
+  ]
+}

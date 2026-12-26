@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code · AnaFay</title>
+<meta name="description" content="The scripts behind AnaFay.">
+<!-- head -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 36 36'%3E%3Crect x='-2' y='-2' width='36' height='36' rx='6' fill='%230B3A43'/%3E%3Cpath d='M3 11h11.5l3-7M29 21H17.5l-3 7' fill='none' stroke='%23EAF6F5' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M20.5 2 11.5 30' stroke='%23FF7A52' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<!-- /head -->
+</head>
+<body>
+<!-- header -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 11h11.5l3-7M29 21H17.5l-3 7" fill="none" stroke="#EAF6F5" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20.5 2 11.5 30" stroke="#FF7A52" stroke-width="2.6" stroke-linecap="round"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html">Methods</a><a href="code.html" aria-current="page">Code</a></nav></div>
+<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
+</header>
+<!-- /header -->
+<main id="main" class="page">
+<h1>Code</h1>
+<p class="lede">AnaFay is a set of plain web pages with no server behind them. The scripts below build its data, and anyone can run them.</p>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Script</th><th>What it does</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_catalog.py">build_catalog.py</a></td><td>Downloads the earthquake list from USGS and writes the catalog file</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_faults.py">build_faults.py</a></td><td>Reads the ESHM20 fault shapefile and writes the fault file</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_basemap.py">build_basemap.py</a></td><td>Cuts the base map from Natural Earth</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_hero.py">build_hero.py</a></td><td>Draws the home page's map from the site's own data</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_provenance.py">build_provenance.py</a></td><td>Writes the provenance record with checksums</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/build_pages.py">build_pages.py</a></td><td>Writes the shared header, menu, footer and module list into each page</td></tr>
+<tr><td><a href="https://github.com/TRG-UCLA/AnaFay/blob/main/tools/tests/test_site.py">test_site.py</a></td><td>Checks the site in a browser against independent counts and distances</td></tr>
+</tbody></table></div>
+<p>The map uses <a href="https://leafletjs.com">Leaflet</a> 1.9.4, kept with the site under its own license.</p>
+</main>
+<!-- footer -->
+<footer class="site"><div>AnaFay: open tools and data for seismic hazard in Türkiye. For research and education, not for design or emergency decisions. <a href="feedback.html">Report a problem or suggest an improvement</a>.</div></footer>
+<!-- /footer -->
+</body>
+</html>

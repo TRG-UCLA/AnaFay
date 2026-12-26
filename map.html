@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map · AnaFay</title>
+<meta name="description" content="Earthquakes and faults in and around Türkiye on one map, with filters, downloads, and what lies near a chosen point.">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<!-- head -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 36 36'%3E%3Crect x='-2' y='-2' width='36' height='36' rx='6' fill='%230B3A43'/%3E%3Cpath d='M3 11h11.5l3-7M29 21H17.5l-3 7' fill='none' stroke='%23EAF6F5' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M20.5 2 11.5 30' stroke='%23FF7A52' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<!-- /head -->
+<link rel="stylesheet" href="assets/map.css">
+</head>
+<body>
+<!-- header -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 11h11.5l3-7M29 21H17.5l-3 7" fill="none" stroke="#EAF6F5" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20.5 2 11.5 30" stroke="#FF7A52" stroke-width="2.6" stroke-linecap="round"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html" aria-current="page">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html">Methods</a><a href="code.html">Code</a></nav></div>
+<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
+</header>
+<!-- /header -->
+<main id="app">
+<div id="panel">
+<div role="tablist" aria-label="Parts of the map">
+<button role="tab" id="tab-quakes" aria-controls="part-quakes"><b>Katalog</b><span id="tab-quakes-n">Loading</span></button>
+<button role="tab" id="tab-faults" aria-controls="part-faults"><b>Fay</b><span id="tab-faults-n">Loading</span></button>
+<button role="tab" id="tab-site" aria-controls="part-site"><b>Near a point</b><span id="tab-site-n">None chosen</span></button>
+</div>
+<p id="load-error" class="error" hidden>The data could not be loaded. Please reload the page.</p>
+
+<section role="tabpanel" id="part-quakes" aria-labelledby="tab-quakes">
+<h1>Earthquakes</h1>
+<p>Magnitude 4.5 and larger since 1900, from USGS. Select a circle for details.</p>
+<label class="show"><input type="checkbox" id="q-show" checked>Show earthquakes on the map</label>
+<p class="count" id="q-count"></p>
+<fieldset><legend>Magnitude</legend><div class="pair"><input type="number" id="q-mag-min" aria-label="Lowest magnitude" value="5" min="4.5" max="9" step="0.1"> to <input type="number" id="q-mag-max" aria-label="Highest magnitude" min="4.5" max="9" step="0.1"></div></fieldset>
+<fieldset><legend>Year</legend><div class="pair"><input type="number" id="q-year-min" aria-label="First year" value="1900" min="1900" step="1"> to <input type="number" id="q-year-max" aria-label="Last year" min="1900" step="1"></div></fieldset>
+<fieldset><legend>Depth, km</legend><div class="pair"><input type="number" id="q-depth-min" aria-label="Smallest depth" min="0" step="1"> to <input type="number" id="q-depth-max" aria-label="Greatest depth" min="0" step="1"></div></fieldset>
+<p class="fine">An empty box means no limit.</p>
+<p id="q-error" class="error" hidden>The first number in a pair must not be larger than the second.</p>
+<div class="acts"><button class="btn" id="q-download">Download as CSV</button><button class="btn ghost" id="q-reset">Reset</button></div>
+<h2>Depth</h2><ul class="key" id="q-key"></ul>
+<p class="fine">Larger circles are larger earthquakes. Where USGS had no measured depth, it often gives a fixed 10, 15 or 33 km.</p>
+<h2>By decade</h2><svg id="decades" role="img"></svg>
+<p class="fine">Early decades look quiet because smaller earthquakes went unrecorded, not because fewer happened. Do not read a rate from this chart.</p>
+<h2>Largest shown</h2><table class="near"><tbody id="q-largest"></tbody></table>
+<p class="fine" id="q-live" role="status">Checking USGS for newer earthquakes.</p>
+<p class="fine">Magnitudes are on different scales (Mw, mb, Ms), as USGS lists them.</p>
+</section>
+
+<section role="tabpanel" id="part-faults" aria-labelledby="tab-faults" hidden>
+<h1>Faults</h1>
+<p>Crustal fault sources of the 2020 European hazard model (ESHM20). Select a line for details.</p>
+<label class="show"><input type="checkbox" id="f-show" checked>Show faults on the map</label>
+<p class="count" id="f-count"></p>
+<fieldset><legend>Style of faulting</legend><div class="checks">
+<label><input type="checkbox" name="f-style" value="right-lateral" checked>Right-lateral</label><label><input type="checkbox" name="f-style" value="left-lateral" checked>Left-lateral</label>
+<label><input type="checkbox" name="f-style" value="normal" checked>Normal</label><label><input type="checkbox" name="f-style" value="reverse" checked>Reverse</label></div></fieldset>
+<fieldset><legend>Mean slip rate, mm/yr</legend><div class="pair"><input type="number" id="f-slip-min" aria-label="Lowest slip rate" min="0" step="0.1"> to <input type="number" id="f-slip-max" aria-label="Highest slip rate" min="0" step="0.1"></div></fieldset>
+<fieldset><legend>Length, km</legend><div class="pair"><input type="number" id="f-len-min" aria-label="Shortest length" min="0" step="1"> to <input type="number" id="f-len-max" aria-label="Greatest length" min="0" step="1"></div></fieldset>
+<p class="fine">An empty box means no limit.</p>
+<p id="f-error" class="error" hidden>The first number in a pair must not be larger than the second.</p>
+<div class="acts"><button class="btn" id="f-download">Download as GeoJSON</button><button class="btn ghost" id="f-reset">Reset</button></div>
+<h2>Mean slip rate, mm/yr</h2><ul class="key" id="f-key"></ul>
+<p class="fine">These are simplified sources made for a continent-wide hazard model, not a survey of fault traces. Do not use them to tell whether a fault crosses a property. The Hellenic and Cyprus subduction zones are modeled separately and are not shown.</p>
+<p class="fine">Data: Danciu et al. (2021), <a href="https://doi.org/10.12686/ESHM20-MAIN-DATASETS">ESHM20 main datasets</a>, CC BY 4.0.</p>
+</section>
+
+<section role="tabpanel" id="part-site" aria-labelledby="tab-site" hidden>
+<h1>Near a point</h1>
+<p>Select a place on the map, or type its coordinates, to see the faults and past earthquakes around it.</p>
+<form id="site-form">
+<fieldset><div class="pair"><div class="f"><label for="s-lat">Latitude</label><input type="text" inputmode="decimal" id="s-lat"></div><div class="f"><label for="s-lon">Longitude</label><input type="text" inputmode="decimal" id="s-lon"></div></div></fieldset>
+<div class="f"><label for="s-within">Distance</label><select id="s-within"><option value="25">25 km</option><option value="50" selected>50 km</option><option value="100">100 km</option><option value="200">200 km</option></select></div>
+<p id="s-error" class="error" hidden>Enter a latitude from 35 to 43 and a longitude from 25 to 46.</p>
+<button class="btn">Show what is near</button>
+</form>
+<div id="s-out" hidden>
+<h2 id="s-faults-n"></h2>
+<table class="near" id="s-faults-t"><thead><tr><th>Nearest</th><th>Slip, mm/yr</th><th>Distance</th></tr></thead><tbody id="s-faults"></tbody></table>
+<h2 id="s-quakes-n"></h2>
+<table class="near" id="s-quakes-t"><thead><tr><th>Largest</th><th>M</th><th>Distance</th></tr></thead><tbody id="s-quakes"></tbody></table>
+<p class="fine">Distances run along the surface, to the fault's trace or the epicenter. A large earthquake can rupture far from its epicenter, so the shaking may have come from much closer. Filters set in the other two parts do not apply here.</p>
+</div>
+<p class="fine">This is a list of what is nearby, not a hazard estimate. That will come from <a href="tehlike/">Tehlike</a>.</p>
+</section>
+</div>
+<div id="map" aria-label="Map of earthquakes and faults"></div>
+</main>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/map.js"></script>
+</body>
+</html>
