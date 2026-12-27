@@ -52,13 +52,15 @@
 <p id="input-error" class="error" hidden data-live></p>
 <p class="fine" id="rupture-text" data-live></p>
 
-<h2>Ground motion model</h2>
-<div class="f"><label for="model">Model</label><select id="model" data-live></select></div>
+<h2>Measure and model</h2>
+<div class="f"><label for="im">Measure of shaking</label><select id="im" data-live></select></div>
+<p class="fine" id="im-text" hidden data-live></p>
+<div class="f"><label for="model">Ground motion model</label><select id="model" data-live></select></div>
+<p class="warn" id="switched" role="status" hidden data-live></p>
 <p class="fine" id="model-text" data-live></p>
 <p class="warn" id="model-warn" hidden data-live></p>
 
 <h2>Shown on the map</h2>
-<div class="f"><label for="im">Measure of shaking</label><select id="im" data-live></select></div>
 <div class="f"><label for="level">Level</label><select id="level"><option value="-1">Low: 16th percentile</option><option value="0" selected>Middle: median</option><option value="1">High: 84th percentile</option></select></div>
 <p class="fine">In one earthquake, shaking at places alike in distance and ground still differs widely. About two in three fall between the low and high levels.</p>
 <div class="f"><label for="ground">Ground</label><select id="ground"><option value="map">Estimated ground stiffness, varies by place</option><option value="800">Rock everywhere (Vs30 800 m/s)</option><option value="560">Dense soil everywhere (Vs30 560 m/s)</option><option value="270">Stiff soil everywhere (Vs30 270 m/s)</option></select></div>
@@ -80,14 +82,17 @@
 <div class="page" id="about">
 <h2>How this is computed</h2>
 <p>The size of the rupture follows from the magnitude (Wells and Coppersmith, 1994). On a known fault it is laid along the fault's trace in ESHM20; elsewhere it is a straight rectangle. For every land cell of about 2.5 km, the page finds the distance to the rupture and the ground stiffness, and the chosen model gives the shaking. Nothing is sent to a server.</p>
-<p>All seven models were checked against the OpenQuake engine. The distances were checked against its fault surfaces.</p>
-<div class="scroll"><table class="wide"><thead><tr><th>Model</th><th>Made from</th><th>Good to know</th></tr></thead><tbody>
-<tr><td><a href="https://doi.org/10.1007/s10518-020-00869-1">Kotha et al. (2020)</a>, as used in ESHM20 (<a href="https://doi.org/10.1007/s10518-020-00899-9">Weatherill et al., 2020</a>)</td><td>European records, many from Türkiye and Italy</td><td>The starting choice here. Distance decay changes by region.</td></tr>
-<tr><td><a href="https://doi.org/10.1785/0120140134">Kale et al. (2015)</a></td><td>670 Turkish and 528 Iranian records</td><td>The Türkiye version is used.</td></tr>
-<tr><td><a href="https://doi.org/10.1785/0120090367">Akkar and Çağnan (2010)</a></td><td>433 Turkish records</td><td>An earlier model. No value at 3 seconds.</td></tr>
-<tr><td><a href="https://doi.org/10.1007/s10518-013-9461-4">Akkar, Sandıkkaya and Bommer (2014)</a></td><td>Records from Europe and the Middle East</td><td>The version for distance to the rupture's surface projection.</td></tr>
-<tr><td><a href="https://doi.org/10.1193/070113EQS184M">Boore et al. (2014)</a></td><td>Worldwide records</td><td>Offered with its global distance decay, and with the slower decay its authors give for China and Türkiye.</td></tr>
-<tr><td><a href="https://doi.org/10.1193/072813EQS219M">Chiou and Youngs (2014)</a></td><td>Worldwide records</td><td>Also uses the depth of the rupture and which side of a dipping fault a place is on.</td></tr>
+<p>All ten models were checked against the OpenQuake engine. The distances were checked against its fault surfaces.</p>
+<div class="scroll"><table class="wide"><thead><tr><th>Model</th><th>Measures</th><th>Made from</th><th>Good to know</th></tr></thead><tbody>
+<tr><td><a href="https://doi.org/10.1007/s10518-020-00869-1">Kotha et al. (2020)</a>, as used in ESHM20 (<a href="https://doi.org/10.1007/s10518-020-00899-9">Weatherill et al., 2020</a>)</td><td>Peak and spectral values</td><td>European records, many from Türkiye and Italy</td><td>The starting choice here. Distance decay changes by region.</td></tr>
+<tr><td><a href="https://doi.org/10.1785/0120140134">Kale et al. (2015)</a></td><td>Peak and spectral values</td><td>670 Turkish and 528 Iranian records</td><td>The Türkiye version is used.</td></tr>
+<tr><td><a href="https://doi.org/10.1785/0120090367">Akkar and Çağnan (2010)</a></td><td>Peak and spectral values</td><td>433 Turkish records</td><td>An earlier model. No value at 3 seconds.</td></tr>
+<tr><td><a href="https://doi.org/10.1007/s10518-013-9461-4">Akkar, Sandıkkaya and Bommer (2014)</a></td><td>Peak and spectral values</td><td>Records from Europe and the Middle East</td><td>The version for distance to the rupture's surface projection.</td></tr>
+<tr><td><a href="https://doi.org/10.1193/070113EQS184M">Boore et al. (2014)</a></td><td>Peak and spectral values</td><td>Worldwide records</td><td>Offered with its global distance decay, and with the slower decay its authors give for China and Türkiye.</td></tr>
+<tr><td><a href="https://doi.org/10.1193/072813EQS219M">Chiou and Youngs (2014)</a></td><td>Peak and spectral values</td><td>Worldwide records</td><td>Also uses the depth of the rupture and which side of a dipping fault a place is on.</td></tr>
+<tr><td><a href="https://doi.org/10.1016/j.soildyn.2025.109440">Wang et al. (2025)</a></td><td>Arias intensity, CAV, durations</td><td>More than 8,200 Turkish records</td><td>The starting choice for these measures. Used here for mainshocks. We could not read the range of magnitudes it covers, so the page gives no warning for it.</td></tr>
+<tr><td><a href="https://doi.org/10.1007/s10518-016-0066-6">Sandıkkaya and Akkar (2017)</a></td><td>Arias intensity, CAV</td><td>Records from Europe and the Middle East</td><td>Its authors also give durations. They are not included here.</td></tr>
+<tr><td><a href="https://doi.org/10.1193/063015EQS106M">Afshari and Stewart (2016)</a></td><td>Durations</td><td>Worldwide records, magnitudes 3.0 to 7.9</td><td>Average basin depth for the ground stiffness.</td></tr>
 </tbody></table></div>
 <h2>Data used</h2>
 <p>Faults: Danciu et al. (2021), <a href="https://doi.org/10.12686/ESHM20-MAIN-DATASETS">ESHM20 main datasets</a>, CC BY 4.0. For Türkiye, that model cites MTA's active fault database among its sources: <a href="https://doi.org/10.1007/s10518-016-0041-2">Emre et al. (2018)</a>. Ground stiffness: USGS ShakeMap. Regions of distance decay: ESHM20 site model, CC BY 4.0.</p>
@@ -97,6 +102,7 @@
 <li>The map is a smooth estimate. A real earthquake shakes some places far more and some far less than their neighbors.</li>
 <li>Effects of rupture direction, deep basins, hills, landslides and liquefaction are not included.</li>
 <li>Results stop 200 km from the rupture, because several of the models do.</li>
+<li>Records of 6 February 2023 are shown for peak and spectral values only. The USGS station lists do not include the other measures.</li>
 <li>Models differ in how they combine the two horizontal directions. The difference is a few percent and is not corrected.</li>
 <li>Choosing a fault here says nothing about how likely an earthquake on it is.</li>
 <li>For research and education. In an emergency follow AFAD.</li>

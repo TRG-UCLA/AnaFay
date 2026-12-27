@@ -7,7 +7,7 @@ Open tools and data for seismic hazard in Türkiye, built as one website with a 
 | **Katalog** | Earthquakes of magnitude 4.5 and larger since 1900 (USGS) | Available |
 | **Fay** | Crustal faults with slip rates (ESHM20) | Available |
 | **Tehlike** | Ground-shaking hazard for a site | In development |
-| **Sarsıntı** | Shaking estimated for a chosen earthquake, with seven ground motion models | Available |
+| **Sarsıntı** | Shaking estimated for a chosen earthquake, with ten ground motion models | Available |
 | **Saha**, **Tasarım**, **Risk** | Site conditions, design ground motions, risk | Planned |
 
 For research and education, not for design or emergency decisions.

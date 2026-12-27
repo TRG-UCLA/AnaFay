@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write lib/coefficients.js: published coefficients of the ground motion models, for the six measures AnaFay shows.
+"""Write lib/coefficients.js: published coefficients of the ground motion models, for the measures AnaFay shows.
 
 The numbers are those of the published papers, read from the tables in the OpenQuake engine (3.25.1). Only numbers are taken;
 the equations in lib/gmm.js are written from the papers. Run inside a Python environment with openquake.engine installed.
@@ -11,6 +11,10 @@ from openquake.hazardlib.imt import from_string
 
 G = get_available_gsims()
 IMS = ["PGA", "PGV", "SA(0.2)", "SA(0.3)", "SA(1.0)", "SA(3.0)"]
+
+
+ENERGY = ["IA", "CAV"]                                 # Arias intensity and cumulative absolute velocity
+DURATION = ["RSD575", "RSD595"]                        # significant duration, 5 to 75 and 5 to 95 percent of the Arias intensity
 
 
 def pick(table, keys, ims=IMS):
@@ -42,6 +46,9 @@ data = {
     "BA08_SITE": pick(AC.COEFFS_SOIL_RESPONSE, "blin b1 b2", no3),
     "KWBC20": kotha, "BSSA14": B,
     "CY14": pick(G["ChiouYoungs2014"].COEFFS, "c1 c1a c1b c1c c1d cn cm c3 c5 chm c6 c7 c7b c9 c9a c9b c11b cg1 cg2 cg3 phi1 phi2 phi3 phi4 tau1 tau2 sig1 sig2 sig3"),
+    "WLZ25": pick(G["WangEtAl2025"].COEFFS, "c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c11 c12 b1 b2 b3 b4 b6 vref tau1 tau2 phi1 phi2", ENERGY + DURATION),
+    "SA17": pick(G["SandikkayaAkkar2017Rjb"].COEFFS, "a1 a2 a3 a4 a5 a6 a7 a8 a9 phi tau", ENERGY),
+    "AS16": pick(G["AfshariStewart2016"].COEFFS, "m1 m2 b0N b0R b0SS b1N b1R b1SS b2 b3 c1 c2 c3 c4 vref tau1 tau2 phi1 phi2", DURATION),
 }
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "..", "lib", "coefficients.js"), "w") as f:

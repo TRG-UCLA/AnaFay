@@ -231,7 +231,7 @@
   {
    "id": "SR-01",
    "topic": "Ground motion models",
-   "choice": "Seven published models, with the ESHM20 version of Kotha et al. (2020) as the starting choice.",
+   "choice": "Ten published models. The starting choices are the ESHM20 version of Kotha et al. (2020) for peak and spectral values, and Wang et al. (2025) for Arias intensity, cumulative absolute velocity and duration.",
    "basis": "Models differ, so the page shows them side by side. Each was checked against OpenQuake."
   },
   {

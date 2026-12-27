@@ -6,7 +6,8 @@
    tests/test_gmm.js compares every model with the OpenQuake engine.
 
    Each model returns {ln, sd}: the natural log of the median and the total standard deviation.
-   PGA and spectral acceleration are in g, PGV in cm/s.
+   PGA and spectral acceleration are in g, PGV in cm/s, Arias intensity (IA) and cumulative absolute velocity (CAV) in m/s,
+   and significant durations (RSD575 and RSD595, 5 to 75 and 5 to 95 percent of the Arias intensity) in s.
    Input: im, mag, style ("strike-slip", "normal", "reverse"), and x = {rjb, rrup, rx, ztor, dip, depth, vs30, region}. */
 "use strict";
 const GMM = (() => {
@@ -102,8 +103,35 @@ const GMM = (() => {
             sd: sqrt((1 + nl) ** 2 * tau ** 2 + sg ** 2 * (C.sig3 + (1 + nl) ** 2))};
   }
 
-  const IMS = ["PGA", "PGV", "SA(0.2)", "SA(0.3)", "SA(1.0)", "SA(3.0)"];
-  /* mag and rmax: the ranges the authors state; the page warns outside them */
+  /* Wang et al. (2025), for a mainshock: Arias intensity in m/s, CAV in m/s, durations in s */
+  function wang(im, mag, style, x){
+    const C = T.WLZ25[im], near = sqrt(x.rjb ** 2 + C.c6 ** 2);
+    const ln = C.c0 + C.c1 * mag + C.c2 * max(mag - C.b1, 0) + C.c3 * max(mag - C.b2, 0) + (C.c4 + C.c5 * mag) * log(near)
+      + (style === "normal" ? lerp(mag, C.b3, C.b4, 0, C.c7) : style === "reverse" ? C.c8 : 0) + C.c9 * log(x.ztor + 1)
+      + C.c11 * log(min(x.vs30, C.b6) / C.vref) + C.c12 * max(x.rjb - 80, 0);
+    return {ln, sd: sqrt(lerp(mag, 6, 6.5, C.tau1, C.tau2) ** 2 + lerp(mag, 5, 6.5, C.phi1, C.phi2) ** 2)};
+  }
+
+  /* Sandikkaya and Akkar (2017), Joyner-Boore distance. The published CAV is in cm/s; m/s here. */
+  function sandikkaya17(im, mag, style, x){
+    const C = T.SA17[im];
+    const ln = C.a1 + C.a2 * (mag - 6.75) + C.a3 * (8.5 - mag) ** 2 + (C.a4 + C.a5 * (mag - 6.75)) * log(sqrt(x.rjb ** 2 + C.a6 ** 2))
+      + (style === "normal" ? C.a7 : style === "reverse" ? C.a8 : 0) + C.a9 * log(min(x.vs30, 1000) / 750) - (im === "CAV" ? log(100) : 0);
+    return {ln, sd: sqrt(C.phi ** 2 + C.tau ** 2)};
+  }
+
+  /* Afshari and Stewart (2016), average basin depth for the Vs30: source duration from the corner frequency, plus path, times site */
+  function afshari(im, mag, style, x){
+    const C = T.AS16[im], k = {"strike-slip": "SS", normal: "N", reverse: "R"}[style], r = x.rrup;
+    const drop = exp(C["b1" + k] + C.b2 * (min(mag, C.m2) - 6) + C.b3 * max(mag - C.m2, 0)), moment = 10 ** (1.5 * mag + 16.05);
+    const source = mag <= C.m1 ? C["b0" + k] : 1 / (4.9e6 * 3.2 * Math.cbrt(drop / moment));
+    const path = C.c1 * min(r, 10) + C.c2 * clamp(r - 10, 0, 40) + C.c3 * max(r - 50, 0);
+    return {ln: log(source + path) + C.c4 * log(min(x.vs30, 600) / C.vref),
+            sd: sqrt(lerp(mag, 6.5, 7, C.tau1, C.tau2) ** 2 + lerp(mag, 5.5, 5.75, C.phi1, C.phi2) ** 2)};
+  }
+
+  const IMS = ["PGA", "PGV", "SA(0.2)", "SA(0.3)", "SA(1.0)", "SA(3.0)", "IA", "CAV", "RSD575", "RSD595"];
+  /* mag and rmax: the ranges the authors state; the page warns outside them. mag is null where the range could not be read. */
   const MODELS = {
     KWBC20: {f: kotha, short: "Kotha et al. 2020 (ESHM20)", mag: [3.1, 7.4], rmax: 545, doi: "10.1007/s10518-020-00869-1"},
     KAAH15: {f: kale, short: "Kale et al. 2015 (Türkiye)", mag: [4.0, 8.0], rmax: 200, doi: "10.1785/0120140134"},
@@ -112,6 +140,9 @@ const GMM = (() => {
     BSSA14: {f: boore(false), short: "Boore et al. 2014 (global)", mag: [3.0, 8.5], rmax: 400, doi: "10.1193/070113EQS184M"},
     BSSA14HQ: {f: boore(true), short: "Boore et al. 2014 (China and Türkiye path)", mag: [3.0, 8.5], rmax: 400, doi: "10.1193/070113EQS184M"},
     CY14: {f: chiou, short: "Chiou and Youngs 2014 (global)", mag: [3.5, 8.5], rmax: 300, doi: "10.1193/072813EQS219M"},
+    WLZ25: {f: wang, short: "Wang et al. 2025 (Türkiye)", mag: null, rmax: null, doi: "10.1016/j.soildyn.2025.109440"},
+    SA17: {f: sandikkaya17, short: "Sandıkkaya and Akkar 2017 (Europe, Middle East)", mag: [4.0, 8.0], rmax: 200, doi: "10.1007/s10518-016-0066-6"},
+    AS16: {f: afshari, short: "Afshari and Stewart 2016 (global)", mag: [3.0, 7.9], rmax: null, doi: "10.1193/063015EQS106M"},
   };
   for (const [id, m] of Object.entries(MODELS)) m.ims = IMS.filter(im => (T[{BSSA14HQ: "BSSA14"}[id] || id] || {})[im]);
   const evaluate = (model, im, mag, style, x) => MODELS[model].ims.includes(im) ? MODELS[model].f(im, mag, style, x) : null;

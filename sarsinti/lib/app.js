@@ -12,8 +12,19 @@ const MEASURES = {
   "SA(0.2)": ["Spectral acceleration at 0.2 s", "g", [0.05, 0.1, 0.2, 0.4, 0.8, 1.2, 1.6]],
   "SA(0.3)": ["Spectral acceleration at 0.3 s", "g", [0.05, 0.1, 0.2, 0.4, 0.8, 1.2, 1.6]],
   "SA(1.0)": ["Spectral acceleration at 1 s", "g", [0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8]],
-  "SA(3.0)": ["Spectral acceleration at 3 s", "g", [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3]]};
-const RAMP = ["#FCE9DD", "#F9CDB4", "#F3A583", "#E87A54", "#D04E2C", "#A12A16", "#5E0E0B"], RGB = RAMP.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  "SA(3.0)": ["Spectral acceleration at 3 s", "g", [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3]],
+  IA: ["Arias intensity", "m/s", [0.01, 0.05, 0.1, 0.3, 1, 3, 6]],
+  CAV: ["Cumulative absolute velocity (CAV)", "m/s", [0.5, 1, 2, 4, 8, 12, 20]],
+  RSD575: ["Significant duration, 5 to 75%", "s", [2, 5, 10, 15, 20, 30, 40]],
+  RSD595: ["Significant duration, 5 to 95%", "s", [5, 10, 15, 20, 30, 40, 60]]};
+const GROUPS = {"Peak and spectral values": ["PGA", "PGV", "SA(0.2)", "SA(0.3)", "SA(1.0)", "SA(3.0)"], "Energy and duration": ["IA", "CAV", "RSD575", "RSD595"]};
+const EXPLAIN = {IA: "Adds up the squared acceleration over the whole record, so strong and long shaking both raise it.",
+  CAV: "Adds up the absolute acceleration over the whole record, in m/s. For the unit g·s, divide by 9.81.",
+  RSD575: "The time in which 5 to 75% of the Arias intensity arrives. It grows with distance while the shaking weakens, so a long duration does not mean strong shaking.",
+  RSD595: "The time in which 5 to 95% of the Arias intensity arrives. It grows with distance while the shaking weakens, so a long duration does not mean strong shaking."};
+const isDuration = im => im.startsWith("RSD");
+const RAMP = ["#FCE9DD", "#F9CDB4", "#F3A583", "#E87A54", "#D04E2C", "#A12A16", "#5E0E0B"], RAMP_TIME = ["#EFEAF7", "#D9CEEC", "#BBA8DB", "#9A80C6", "#785AAE", "#573B8E", "#38215F"];      // durations in another color: longer is not stronger
+const ramp = () => isDuration(S.im) ? RAMP_TIME : RAMP;
 const LEVELS = {"-1": "Low: 16th percentile", 0: "Middle: median", 1: "High: 84th percentile"};
 const INK = "#14262A", SEA = "#0B3A43";
 const sig = x => { const y = +Number(x).toPrecision(2); return num(y, Math.max(0, 1 - Math.floor(Math.log10(y)))); };      // two significant digits
@@ -47,6 +58,15 @@ let site, vs30, faults = {}, events = {}, cities = [];
 /* where: "fault", "point" or "event" */
 const S = {mode: "fault", fault: "TRCF000", event: "us6000jllz", mag: 7, position: 0.5, lat: 39.5, lon: 35, style: "strike-slip", strike: 90, dip: 90, depth: 9,
   model: "KWBC20", im: "PGA", level: 0, ground: "map", place: null};
+let switched = "";                                         // what the page changed on its own: "model", "im" or nothing
+const chosen = {};                                         // the model last used for each group of measures
+const gives = (model, im) => GMM.MODELS[model].ims.includes(im), groupOf = im => Object.keys(GROUPS).find(g => GROUPS[g].includes(im));
+function matchModel(){                                     // after a new measure: keep the model if it gives it, else the one last used for such measures, else the first
+  switched = ""; if (!gives(S.model, S.im)) { const last = chosen[groupOf(S.im)]; S.model = last && gives(last, S.im) ? last : Object.keys(GMM.MODELS).find(m => gives(m, S.im)); switched = "model"; }
+}
+function matchMeasure(){                                   // after a new model: keep the measure if the model gives it
+  switched = ""; if (!gives(S.model, S.im)) { S.im = gives(S.model, "SA(1.0)") ? "SA(1.0)" : GMM.MODELS[S.model].ims[0]; switched = "im"; }
+}
 let R = null;                                              // the current rupture with the distance of every cell
 
 function readSite(j){
@@ -94,13 +114,13 @@ const classOf = y => { const lim = MEASURES[S.im][2]; let k = -1; while (k + 1 <
 function drawShade(){
   const {i0, i1, j0, j1} = R.box, w = i1 - i0, h = j1 - j0; if (shade) { shade.remove(); shade = null; }
   if (w <= 0 || h <= 0) return;
-  const cls = new Int8Array(w * h).fill(-1);
+  const cls = new Int8Array(w * h).fill(-1), rgb = ramp().map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   for (const c of R.cells) { const y = shaking(S.model, c, groundFor(c.v), c.region); cls[(c.j - j0) * w + c.i - i0] = classOf(Math.exp(y.ln + S.level * y.sd)); }
   const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)), south = site.south + j0 * site.step, north = site.south + j1 * site.step;
   const H = Math.ceil(h * 1.5), W = w, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;     // rows follow the map's projection
   const ctx = canvas.getContext("2d"), img = ctx.createImageData(W, H), a = merc(north), b = merc(south);
   for (let y = 0; y < H; y++) { const lat = (2 * Math.atan(Math.exp(a + (b - a) * (y + .5) / H)) - Math.PI / 2) * 180 / Math.PI, j = Math.min(h - 1, Math.max(0, Math.floor((lat - south) / site.step)));
-    for (let x = 0; x < W; x++) { const k = cls[j * w + x]; if (k < 0) continue; const o = (y * W + x) * 4; [img.data[o], img.data[o + 1], img.data[o + 2]] = RGB[k]; img.data[o + 3] = 255; } }
+    for (let x = 0; x < W; x++) { const k = cls[j * w + x]; if (k < 0) continue; const o = (y * W + x) * 4; [img.data[o], img.data[o + 1], img.data[o + 2]] = rgb[k]; img.data[o + 3] = 255; } }
   ctx.putImageData(img, 0, 0);
   shade = L.imageOverlay(canvas.toDataURL(), [[south, site.west + i0 * site.step], [north, site.west + i1 * site.step]], {pane: "shade", opacity: .88, className: "shade", interactive: false}).addTo(map);
 }
@@ -119,14 +139,15 @@ function drawRupture(){
 function drawPoints(){
   pointLayer.clearLayers();
   if (S.mode === "event") for (const s of events[S.event].stations) { const y = s.obs[S.im]; if (y === undefined) continue; const k = classOf(y);
-    L.circleMarker([s.lat, s.lon], {renderer: pointCanvas, radius: 5, color: INK, weight: 1.4, fillColor: k < 0 ? "#fff" : RAMP[k], fillOpacity: 1}).on("click", e => { L.DomEvent.stop(e); S.place = {lon: s.lon, lat: s.lat, station: s.id}; update(); }).addTo(pointLayer); }
+    L.circleMarker([s.lat, s.lon], {renderer: pointCanvas, radius: 5, color: INK, weight: 1.4, fillColor: k < 0 ? "#fff" : ramp()[k], fillOpacity: 1}).on("click", e => { L.DomEvent.stop(e); S.place = {lon: s.lon, lat: s.lat, station: s.id}; update(); }).addTo(pointLayer); }
   const p = S.place; if (p) L.circleMarker([p.lat, p.lon], {renderer: pointCanvas, radius: 8, color: INK, weight: 3, fill: false, interactive: false}).addTo(pointLayer);
 }
+const hasRecords = () => S.mode === "event" && events[S.event].stations.some(s => s.obs[S.im] !== undefined);
 function drawLegend(){
-  const [name, unit, lim] = MEASURES[S.im], at = i => 100 * i / RAMP.length;
-  $("legend").innerHTML = `<b>${esc(t(name))}, ${unit}</b><div class="bar">${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div><div class="ends">${lim.map((v, i) => `<span style="left:${at(i)}%">${num(v)}</span>`).join("")}</div>`
+  const [name, unit, lim] = MEASURES[S.im], at = i => 100 * i / lim.length;
+  $("legend").innerHTML = `<b>${esc(t(name))}, ${unit}</b><div class="bar">${ramp().map(c => `<i style="background:${c}"></i>`).join("")}</div><div class="ends">${lim.map((v, i) => `<span style="left:${at(i)}%">${num(v)}</span>`).join("")}</div>`
     + `<div class="rows"><div><svg width="22" height="8"><line x1="1" x2="21" y1="4" y2="4" stroke="${SEA}" stroke-width="4.5"/></svg>${esc(t("Rupture"))}</div>`
-    + (S.mode === "event" ? `<div><svg width="22" height="12"><circle cx="11" cy="6" r="4.5" fill="${RAMP[3]}" stroke="${INK}" stroke-width="1.4"/></svg>${esc(t("Recorded at a station"))}</div>` : "") + "</div>";
+    + (hasRecords() ? `<div><svg width="22" height="12"><circle cx="11" cy="6" r="4.5" fill="${ramp()[3]}" stroke="${INK}" stroke-width="1.4"/></svg>${esc(t("Recorded at a station"))}</div>` : "") + "</div>";
 }
 
 /* ---------- shaking and distance ---------- */
@@ -144,7 +165,7 @@ function drawChart(){
   const ticks = []; for (let e = Math.floor(lo); e <= hi; e++) for (const k of hi - lo > 2.2 ? [1] : [1, 3]) { const y = k * 10 ** e; if (Math.log10(y) > lo && Math.log10(y) < hi) ticks.push(+y.toPrecision(1)); }
   const band = own.map((y, i) => (i ? "L" : "M") + X(xs[i]).toFixed(1) + " " + Y(Math.exp(y.ln + y.sd)).toFixed(1)).join("") + own.map((_, i) => { const k = own.length - 1 - i, y = own[k]; return "L" + X(xs[k]).toFixed(1) + " " + Y(Math.exp(y.ln - y.sd)).toFixed(1); }).join("") + "Z";
   $("chart-title").textContent = t("{measure} and distance", {measure: t(name)});
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("Estimated shaking falls with distance from the rupture. The table beside gives the values at one place."))}">`
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t(isDuration(S.im) ? "Estimated duration grows with distance from the rupture. The table beside gives the values at one place." : "Estimated shaking falls with distance from the rupture. The table beside gives the values at one place."))}">`
     + ticks.map(y => `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#E3EAEB"/><text x="${M.l - 6}" y="${Y(y) + 4}" text-anchor="end" fill="#51676C">${num(y)}</text>`).join("")
     + [1, 3, 10, 30, 100, 200].map(x => `<text x="${X(x)}" y="${H - M.b + 15}" text-anchor="${x === 200 ? "end" : "middle"}" fill="#51676C">${x}</text>`).join("")
     + `<text x="${(M.l + W - M.r) / 2}" y="${H - 3}" text-anchor="middle" fill="${INK}">${esc(t("Distance from the rupture, km"))}</text><text x="${W - M.r}" y="${M.t + 10}" text-anchor="end" fill="${INK}">${unit}</text>`
@@ -167,6 +188,9 @@ function nearestCity(){
   for (const c of cities) { const d = RUPTURE.distances(R.prepared, c.lon, c.lat).rjb; if (d <= RMAX && (!best || d < best.d)) best = {...c, d}; }
   return best && {lon: best.lon, lat: best.lat, name: best.name, auto: true};
 }
+/* what is still to be checked in the paper of Wang et al. (2025); take it out once confirmed */
+const caution = () => !gives("WLZ25", S.im) ? "" : `<p class="warn">${esc(t(S.im === "CAV" ? "Still to be confirmed against the paper of Wang et al. (2025): the unit of CAV, taken here as m/s, and the range of magnitudes the model covers."
+  : "Still to be confirmed against the paper of Wang et al. (2025): the range of magnitudes the model covers."))}</p>`;
 function drawPlace(){
   const p = S.place, [name, unit] = MEASURES[S.im], box = $("place");
   $("place-title").textContent = !p ? t("One place") : p.name ? p.name : p.station ? t("Station {id}", {id: p.station}) : t("{lat} N, {lon} E", {lat: num(p.lat, 3), lon: num(p.lon, 3)});
@@ -174,10 +198,11 @@ function drawPlace(){
   const d = RUPTURE.distances(R.prepared, p.lon, p.lat), st = p.station && S.mode === "event" && events[S.event].stations.find(s => s.id === p.station), own = st ? st.vs30 : inside(p.lon, p.lat) ? groundAt(p.lon, p.lat) : 0;
   if (!own || d.rjb > RMAX) { box.innerHTML = `<p>${esc(t(own ? "This place is more than 200 km from the rupture, beyond what several of the models cover." : "No ground value here. Select a place on land inside the region."))}</p>`; return; }
   const v = S.ground === "map" || st ? own : +S.ground, region = regionAt(p.lon, p.lat);
-  const rows = Object.entries(GMM.MODELS).map(([id, m]) => { const y = shaking(id, d, v, region), c = y ? [-1, 0, 1].map(k => sig(Math.exp(y.ln + k * y.sd))) : ["", "", ""];
-    return `<tr${id === S.model ? ' aria-current="true"' : ""}><td>${esc(t(m.short))}</td>${y ? c.map(x => `<td>${x}</td>`).join("") : `<td colspan="3">${esc(t("not given"))}</td>`}</tr>`; }).join("");
+  const with_ = Object.entries(GMM.MODELS).filter(([, m]) => m.ims.includes(S.im)), others = Object.keys(GMM.MODELS).length - with_.length;
+  const rows = with_.map(([id, m]) => { const y = shaking(id, d, v, region), c = [-1, 0, 1].map(k => sig(Math.exp(y.ln + k * y.sd)));
+    return `<tr${id === S.model ? ' aria-current="true"' : ""}><td>${esc(t(m.short))}</td>${c.map(x => `<td>${x}</td>`).join("")}</tr>`; }).join("");
   box.innerHTML = `<p>${esc(t(d.rjb < .05 ? "Directly above the rupture, Vs30 {v} m/s." : "{km} km from the rupture, Vs30 {v} m/s.", {km: num(d.rjb, d.rjb < 10 ? 1 : 0), v: num(Math.round(v))}))}${st && st.obs[S.im] !== undefined ? ` <b>${esc(t("Recorded: {y} {unit}", {y: sig(st.obs[S.im]), unit}))}</b>` : ""}${p.auto ? " " + esc(t("Select the map for another place.")) : ""}</p>`
-    + `<table><thead><tr><th>${esc(t(name))}, ${unit}</th><th>${esc(t("Low"))}</th><th>${esc(t("Median"))}</th><th>${esc(t("High"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    + `<table><thead><tr><th>${esc(t(name))}, ${unit}</th><th>${esc(t("Low"))}</th><th>${esc(t("Median"))}</th><th>${esc(t("High"))}</th></tr></thead><tbody>${rows}</tbody></table>` + (others ? `<p class="fine">${esc(t("The other {n} models do not give this measure.", {n: others}))}</p>` : "") + caution();
 }
 
 /* ---------- text and controls ---------- */
@@ -188,8 +213,14 @@ function drawControls(){
   $("mode-help").textContent = t({fault: "Select a fault line on the map.", point: "Select the map to place the middle of the earthquake, or type its coordinates.", event: "The rupture is the one USGS used. Select a circle to compare a record with the models."}[S.mode]);
   const fill = (id, list, value) => { $(id).innerHTML = list.map(([v, s, off]) => `<option value="${esc(v)}"${off ? " disabled" : ""}>${esc(s)}</option>`).join(""); $(id).value = value; };
   fill("event", Object.values(events).map(e => [e.id, `${t(e.name)}, Mw ${num(e.mag, 1)}`]), S.event);
-  fill("model", Object.entries(GMM.MODELS).map(([id, m]) => [id, t(m.short)]), S.model);
-  fill("im", Object.entries(MEASURES).map(([id, m]) => [id, t(m[0]), !GMM.MODELS[S.model].ims.includes(id)]), S.im);
+  const grouped = (id, groups, value) => { $(id).innerHTML = groups.filter(g => g[1].length).map(([label, list]) => `<optgroup label="${esc(label)}">${list.map(([v, s]) => `<option value="${esc(v)}">${esc(s)}</option>`).join("")}</optgroup>`).join(""); $(id).value = value; };
+  const models = own => Object.entries(GMM.MODELS).filter(([, m]) => m.ims.includes(S.im) === own).map(([id, m]) => [id, t(m.short)]);
+  grouped("im", Object.entries(GROUPS).map(([g, ims]) => [t(g), ims.map(im => [im, t(MEASURES[im][0])])]), S.im);
+  grouped("model", [[t("Give this measure"), models(true)], [t("Give other measures"), models(false)]], S.model);
+  $("im-text").textContent = EXPLAIN[S.im] ? t(EXPLAIN[S.im]) : ""; $("im-text").hidden = !EXPLAIN[S.im];
+  $("switched").hidden = !switched; $("switched").textContent = !switched ? "" : switched === "model" ? t("The model changed to {model}, because the one before does not give this measure.", {model: t(GMM.MODELS[S.model].short)})
+    : t("The measure changed to {measure}, because this model does not give the one before.", {measure: t(MEASURES[S.im][0])});
+  if (S.mode === "event" && !hasRecords()) $("mode-help").textContent = t("The rupture is the one USGS used. The records here do not include this measure.");
   for (const k of ["mag", "position", "style", "strike", "dip", "depth", "level", "ground"]) if (document.activeElement !== $(k) || $(k).tagName === "SELECT") $(k).value = S[k];
   for (const k of ["lat", "lon"]) if (document.activeElement !== $(k)) $(k).value = +S[k].toFixed(3);
   $("mag-out").textContent = num(S.mag, 1);
@@ -201,7 +232,7 @@ function drawText(){
   if (r.capped) parts.push(t("This magnitude usually needs about {l} km, more than the whole fault, so it is unlikely here.", {l: one(r.wanted)}));
   $("rupture-text").textContent = parts.join(" ");
   $("model-text").innerHTML = `<a href="https://doi.org/${m.doi}">${esc(t("Read the paper"))}</a>`;
-  const top = S.model.startsWith("BSSA14") && r.style === "normal" ? 7 : m.mag[1], out = r.mag > top + 1e-9 || r.mag < m.mag[0];
+  const top = S.model.startsWith("BSSA14") && r.style === "normal" ? 7 : m.mag && m.mag[1], out = m.mag && (r.mag > top + 1e-9 || r.mag < m.mag[0]);
   $("model-warn").hidden = !out;
   $("model-warn").textContent = out ? t("This model covers magnitudes {a} to {b}. Here it is used beyond that, so treat the result with extra care.", {a: num(m.mag[0], 1), b: num(top, 1)}) : "";
 }
@@ -235,13 +266,14 @@ function readLink(){
     else if (allowed[k].includes(v)) { S[k] = v; any = true; } }
   if (q.has("fault") && !q.has("depth")) fitDepth();
   const p = (q.get("place") || "").split(",").map(Number); if (p.length === 2 && inside(p[1], p[0])) S.place = {lat: p[0], lon: p[1]};
-  if (!GMM.MODELS[S.model].ims.includes(S.im)) S.im = "PGA";
+  if (q.has("im") && !q.has("model")) matchModel(); else matchMeasure(); switched = "";
   return any;
 }
 /* moved: the earthquake changed, so distances are measured again */
 function update(moved, fit){
   if (moved || !R) { R = measureDistances(buildRupture()); drawFaults(); }
   if (!S.place || S.place.auto) S.place = nearestCity();
+  chosen[groupOf(S.im)] = S.model;
   drawControls(); drawText(); drawShade(); drawRupture(); drawPoints(); drawLegend(); drawChart(); drawPlace();
   if (fit) { const b = L.latLngBounds(R.rupture.traces.flatMap(flip)); map.fitBounds(b.pad(.1).extend(b.getSouthWest().toBounds(160000)).extend(b.getNorthEast().toBounds(160000))); }
   history.replaceState(null, "", location.pathname + location.search + link());
@@ -256,16 +288,17 @@ function connect(){
   for (const id of ["mag", "position", "lat", "lon", "strike", "dip", "depth"]) $(id).oninput = () => { readInputs(); soon(true); };
   $("style").onchange = () => { S.style = $("style").value; if (S.style !== "strike-slip" && S.dip === 90) S.dip = S.style === "normal" ? 60 : 45; if (S.style === "strike-slip") S.dip = 90; update(true); };
   $("event").onchange = () => { S.event = $("event").value; S.place = null; update(true, true); };
-  $("model").onchange = () => { S.model = $("model").value; if (!GMM.MODELS[S.model].ims.includes(S.im)) S.im = "SA(1.0)"; update(); };
-  $("im").onchange = () => { S.im = $("im").value; update(); };
+  $("model").onchange = () => { S.model = $("model").value; matchMeasure(); update(); switched = ""; };
+  $("im").onchange = () => { S.im = $("im").value; matchModel(); update(); switched = ""; };
   $("level").onchange = () => { S.level = +$("level").value; update(); };
   $("ground").onchange = () => { S.ground = $("ground").value; update(); };
   map.on("click", e => { const {lat, lng: lon} = e.latlng; if (!inside(lon, lat)) return;
     if (S.mode === "point" && document.querySelector("[name=click]:checked").value === "quake") { S.lat = +lat.toFixed(3); S.lon = +lon.toFixed(3); update(true); return; }
     S.place = {lat, lon}; update(); });
   $("download").onclick = () => { const r = R.rupture, m = GMM.MODELS[S.model], unit = MEASURES[S.im][1];
+    const open = S.model !== "WLZ25" ? [] : [`# to be confirmed against the paper: the range of magnitudes this model covers${S.im === "CAV" ? ", and the unit of CAV, taken as m/s" : ""}`];
     const head = ["# AnaFay scenario shaking. An estimate for a described earthquake, not a prediction and not a record.", `# earthquake: Mw ${r.mag}, ${r.style}, rupture ${r.length.toFixed(1)} km long, ${r.ztor.toFixed(1)} to ${r.zbot.toFixed(1)} km deep, dip ${r.dip}`,
-      `# model: ${m.short}, https://doi.org/${m.doi}`, `# measure: ${S.im}, ${unit}; low and high are the 16th and 84th percentiles`, `# link: ${location.href}`, "longitude,latitude,vs30_m_s,distance_km,low,median,high"];
+      `# model: ${m.short}, https://doi.org/${m.doi}`, `# measure: ${S.im}, ${unit}; low and high are the 16th and 84th percentiles`, ...open, `# link: ${location.href}`, "longitude,latitude,vs30_m_s,distance_km,low,median,high"];
     const rows = R.cells.map(c => { const v = groundFor(c.v), y = shaking(S.model, c, v, c.region); return [c.lon.toFixed(4), c.lat.toFixed(4), Math.round(v), c.rjb.toFixed(1), ...[-1, 0, 1].map(k => Math.exp(y.ln + k * y.sd).toPrecision(4))].join(","); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([head.concat(rows).join("\n") + "\n"], {type: "text/csv"})); a.download = "anafay_scenario.csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
   $("copy").onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(location.href); } catch { ok = false; } $("copied").textContent = t(ok ? "Link copied. It opens this same scenario." : "Copy the address from the browser's address bar. It opens this same scenario."); };
