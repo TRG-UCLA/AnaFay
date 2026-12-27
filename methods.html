@@ -18,7 +18,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
 <div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html">Data</a><a href="methods.html" aria-current="page">Methods</a><a href="code.html">Code</a><a href="about.html">About</a></nav><div class="lang" role="group" aria-label="Language, dil" data-live hidden><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="tr" lang="tr">Türkçe</button></div></div>
-<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
+<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a><a href="sarsinti/"><b>Sarsıntı</b> <span>Scenario shaking</span></a></nav></div>
 </header>
 <!-- /header -->
 <main id="main" class="page">
@@ -45,7 +45,7 @@ const draw = () => {
     <dt>${t("Retrieved")}</dt><dd>${esc(s.retrieved)}</dd><dt>${t("Terms")}</dt><dd>${esc(t(s.terms))}</dd>
     <dt>${t("Processing")}</dt><dd><ol>${processing.map(p => `<li>${esc(t(p))}</li>`).join("")}</ol>${t("Done by")} <a href="https://github.com/TRG-UCLA/AnaFay/blob/main/${esc(script)}">${esc(script)}</a></dd>
     <dt>${t("File here")}</dt><dd><a href="${esc(file.path)}">${esc(file.path)}</a>, ${t("{n} records", {n: n(file.records)})}, ${t("{n} bytes", {n: n(file.bytes)})}<br><code>${esc(file.sha256)}</code></dd>
-    <dt>${t("Source files")}</dt><dd>${s.files.map(row).join("<br>")}</dd></dl>`).join("");
+    ${s.files.length ? `<dt>${t("Source files")}</dt><dd>${s.files.map(row).join("<br>")}</dd>` : ""}</dl>`).join("");
   $("decisions").innerHTML = P.decisions.map(d => `<tr id="${esc(d.id)}"><td>${esc(d.id)}</td><td>${esc(t(d.topic))}</td><td>${esc(t(d.choice))}</td><td>${esc(t(d.basis))}</td></tr>`).join("");
 };
 draw(); document.addEventListener("languagechange", draw);

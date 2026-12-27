@@ -4,10 +4,10 @@ distances match a separate calculation, and the page works on a phone. Needs pla
 browser of your own, and SHOTS to a folder to keep screenshots. From the repository root:
     python3 tools/tests/test_site.py
 """
-import base64, csv, http.server, json, math, os, subprocess, sys, threading
+import base64, csv, http.server, json, math, os, re, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
-PAGES = ['index.html', 'map.html', 'modules.html', 'data.html', 'methods.html', 'code.html', 'feedback.html', 'about.html', 'tehlike/index.html']
+PAGES = ['index.html', 'map.html', 'modules.html', 'data.html', 'methods.html', 'code.html', 'feedback.html', 'about.html', 'tehlike/index.html', 'sarsinti/index.html']
 SHOTS = os.environ.get('SHOTS')
 failed = []
 
@@ -30,6 +30,14 @@ def trace_km(site, line):                                                       
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+
+
+def scenarios(page):                                                             # every way to describe an earthquake; ends as it starts
+    page.wait_for_function('window.SARSINTI && SARSINTI.result')
+    for x in ('event', 'point', 'fault'):
+        page.check(f'[name=mode][value={x}]'); page.wait_for_timeout(200)
+    for x in ('PGV', 'PGA'):
+        page.select_option('#im', x)
 
 
 def main():
@@ -110,13 +118,22 @@ def main():
         if SHOTS:
             page.screenshot(path=f'{SHOTS}/faults.png')
         same = lambda s: ' '.join(s.split())
+        waiting = json.load(open('assets/lang/waiting.json', encoding='utf-8'))
         for name in PAGES:                                                       # both languages: nothing left in English, and English comes back unchanged
-            page.goto(root + name + '?lang=en'); page.wait_for_timeout(600); english = same(page.inner_text('body'))
+            page.goto(root + name + '?lang=en'); page.wait_for_timeout(600)
+            if name.startswith('sarsinti'):
+                scenarios(page)
+            english = same(page.inner_text('body'))
             page.click('[data-lang=tr]')
             if name == 'map.html':
                 page.evaluate('quakes.forEach(q => place(q.place)); faults.forEach(f => faultPopup(f.properties)); quakePopup(quakes[0])')
+            if name.startswith('sarsinti'):                                      # every text its script can write
+                page.wait_for_function('window.SARSINTI && SARSINTI.result')
+                page.evaluate('s => s.forEach(x => AnaFay.t(x))', re.findall(r'"([A-Z{][^"]*[a-z}][^"]*)"', ''.join(re.findall(r'\bt\((.*)', open('sarsinti/lib/app.js', encoding='utf-8').read()))))
+                scenarios(page)
             left = page.evaluate('[...AnaFay.missing]')
-            check(f'{name}: all in Turkish', page.evaluate('document.documentElement.lang') == 'tr' and not [s for s in left if s not in ('place',)], left)
+            left = [s for s in left if s not in ('place', *waiting)]
+            check(f'{name}: all in Turkish, except text that waits for review', page.evaluate('document.documentElement.lang') == 'tr' and not left, left)
             wide = []
             for width in (1280, 390):
                 page.set_viewport_size({'width': width, 'height': 860}); page.wait_for_timeout(150)

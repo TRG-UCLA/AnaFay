@@ -371,5 +371,5 @@ AnaFay.add("tr", {
 
   /* ---------- the same in both languages ---------- */
   ...Object.fromEntries(["AnaFay", "Katalog", "Fay", "Tehlike", "Saha", "Tasarım", "Sarsıntı", "Risk", "M", "CSV", "GeoJSON", "25 km", "50 km", "100 km", "200 km", "OpenStreetMap",
-    "build_catalog.py", "tint_photo.py", "build_faults.py", "build_basemap.py", "build_hero.py", "build_provenance.py", "build_pages.py", "test_site.py", "Mohammad Askari"].map(s => [s, s])),
+    "JSON", "build_catalog.py", "gmm.js", "build_site_grid.py", "build_events.py", "tint_photo.py", "build_faults.py", "build_basemap.py", "build_hero.py", "build_provenance.py", "build_pages.py", "test_site.py", "Mohammad Askari"].map(s => [s, s])),
 });

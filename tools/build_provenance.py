@@ -7,7 +7,7 @@ The facts are in tools/provenance_sources.json. A source file's checksum is comp
 Usage, from the repository root, after rebuilding any data file:
     python3 tools/build_provenance.py
 """
-import csv, hashlib, json, os
+import base64, csv, hashlib, json, os
 
 OUT = 'data/provenance.json'
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
@@ -15,7 +15,12 @@ sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
 def records(path):
     with open(path, newline='', encoding='utf-8') as f:
-        return sum(1 for _ in csv.reader(f)) - 1 if path.endswith('.csv') else len(json.load(f)['features'])
+        if path.endswith('.csv'):
+            return sum(1 for _ in csv.reader(f)) - 1
+        d = json.load(f)
+    if 'vs30_base64' in d:
+        return sum(b > 0 for b in base64.b64decode(d['vs30_base64']))               # cells on land
+    return sum(len(e['stations']) for e in d['events']) if 'events' in d else len(d['features'])
 
 
 def main():

@@ -116,6 +116,55 @@
     "Cut to a frame around the region and simplified to about 800 m.",
     "City names were set to their Turkish spelling."
    ]
+  },
+  {
+   "id": "ground",
+   "title": "Ground stiffness (Vs30) and regions of distance decay",
+   "file": {
+    "path": "sarsinti/data/site.json",
+    "records": 194866,
+    "bytes": 378719,
+    "sha256": "39ed78d71e1b03b525e7a0b409de76976309a673e1d4fb4949207419cc505e68"
+   },
+   "script": "sarsinti/tools/build_site_grid.py",
+   "source": {
+    "title": "Vs30 grids of 14 ShakeMaps, listed in the file, and the ESHM20 site model (eshm20_site_model_v06d.csv)",
+    "publisher": "U.S. Geological Survey; EFEHR",
+    "retrieved": "2026-12-26",
+    "url": "https://earthquake.usgs.gov/data/shakemap/",
+    "download": "https://gitlab.seismo.ethz.ch/efehr/eshm20",
+    "terms": "USGS: public domain, asks for credit. ESHM20: Creative Commons Attribution 4.0 (CC BY 4.0).",
+    "files": []
+   },
+   "processing": [
+    "Joined the Vs30 grids of several ShakeMaps on cells of 0.025°. Where they overlap, the first in the list was used.",
+    "Set cells at sea to no value.",
+    "Took the region of distance decay from the ESHM20 site model, on cells of 0.1°."
+   ]
+  },
+  {
+   "id": "records",
+   "title": "Ruptures and records of the 6 February 2023 earthquakes",
+   "file": {
+    "path": "sarsinti/data/events.json",
+    "records": 146,
+    "bytes": 22015,
+    "sha256": "5359fcf8a8f8a61c5836cd793be59a7e88b25b3baa735bee3df0afd9d9531065"
+   },
+   "script": "sarsinti/tools/build_events.py",
+   "source": {
+    "title": "ShakeMap rupture outlines and station lists, us6000jllz and us6000jlqa. The records were made by the networks of AFAD (TK) and Kandilli Observatory (KO)",
+    "publisher": "U.S. Geological Survey",
+    "retrieved": "2026-12-26",
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jllz/shakemap",
+    "download": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jlqa/shakemap",
+    "terms": "Published by USGS in its ShakeMaps. No separate terms were found for AFAD's or Kandilli's records.",
+    "files": []
+   },
+   "processing": [
+    "Kept stations within 200 km of the rupture that have a Vs30 value.",
+    "Each value is the geometric mean of the two horizontal peaks. Values USGS flagged were left out."
+   ]
   }
  ],
  "decisions": [
@@ -178,6 +227,18 @@
    "topic": "Base map",
    "choice": "OpenStreetMap, in muted colors. A plain map kept with the site can be chosen instead, and appears by itself when OpenStreetMap cannot be reached.",
    "basis": "OpenStreetMap shows towns and roads for orientation. The colors are muted so that faults and earthquakes stand out. Its borders and names are OpenStreetMap's own."
+  },
+  {
+   "id": "SR-01",
+   "topic": "Ground motion models",
+   "choice": "Seven published models, with the ESHM20 version of Kotha et al. (2020) as the starting choice.",
+   "basis": "Models differ, so the page shows them side by side. Each was checked against OpenQuake."
+  },
+  {
+   "id": "SR-02",
+   "topic": "Size of the rupture",
+   "choice": "Wells and Coppersmith (1994), from magnitude and style of faulting.",
+   "basis": "Widely used, and needs nothing beyond what the visitor enters."
   }
  ],
  "limits": [

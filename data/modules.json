@@ -15,8 +15,9 @@
      "text": "Ground conditions, and checks of ground motion models against recorded earthquakes.", "from": ""},
     {"id": "tasarim", "name": "Tasarım", "english": "Design ground motions", "status": "planned", "page": null,
      "text": "Design spectra from mapped values and site class. AFAD remains the official source.", "from": ""},
-    {"id": "sarsinti", "name": "Sarsıntı", "english": "Scenario shaking", "status": "planned", "page": null,
-     "text": "Maps of the shaking a chosen earthquake could cause.", "from": ""},
+    {"id": "sarsinti", "name": "Sarsıntı", "english": "Scenario shaking", "status": "available", "page": "sarsinti/",
+     "text": "Maps of the shaking a chosen earthquake could cause.",
+     "from": "Seven published ground motion models. Faults from ESHM20, ground stiffness and past earthquakes from USGS."},
     {"id": "risk", "name": "Risk", "english": "Exposure, fragility and loss", "status": "planned", "page": null,
      "text": "What the shaking could do to buildings and infrastructure. It builds on the hazard modules, so it comes after them.", "from": ""}
   ]

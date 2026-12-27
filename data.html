@@ -18,7 +18,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
 <div class="row"><a class="brand" href="index.html"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M37 5H59L24 94H2Z" fill="#FF6A3D"/><path d="M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z" fill="#EAF6F5"/></svg>AnaFay</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="map.html">Map</a><a href="modules.html">Modules</a><a href="data.html" aria-current="page">Data</a><a href="methods.html">Methods</a><a href="code.html">Code</a><a href="about.html">About</a></nav><div class="lang" role="group" aria-label="Language, dil" data-live hidden><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="tr" lang="tr">Türkçe</button></div></div>
-<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a></nav></div>
+<div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="tehlike/"><b>Tehlike</b> <span>Ground-shaking hazard</span></a><a href="sarsinti/"><b>Sarsıntı</b> <span>Scenario shaking</span></a></nav></div>
 </header>
 <!-- /header -->
 <main id="main" class="page">
@@ -30,6 +30,8 @@
 <tr><td><b>Earthquakes</b><br>Magnitude 4.5 and larger, 1900 to 25 December 2026</td><td>2,898</td><td><a href="data/catalog/usgs_m45.csv" download>CSV</a></td><td>U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog. Public domain; USGS asks for credit.</td></tr>
 <tr><td><b>Faults</b><br>Crustal fault sources with geometry, style and slip rate</td><td>347</td><td><a href="data/faults/eshm20_faults.geojson" download>GeoJSON</a></td><td>Danciu et al. (2021), ESHM20 main datasets, <a href="https://doi.org/10.12686/ESHM20-MAIN-DATASETS">doi:10.12686/ESHM20-MAIN-DATASETS</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. For Türkiye, that model cites MTA's active fault database among its sources: Emre et al. (2018), <a href="https://doi.org/10.1007/s10518-016-0041-2">doi:10.1007/s10518-016-0041-2</a>.</td></tr>
 <tr><td><b>Base map</b><br>Land, lakes, borders and cities</td><td>Not counted</td><td><a href="data/basemap/region.geojson" download>GeoJSON</a></td><td>Natural Earth. Public domain.</td></tr>
+<tr><td><b>Ground stiffness</b><br>Vs30 on land cells of 0.025°, for scenario shaking</td><td>194,866</td><td><a href="sarsinti/data/site.json" download>JSON</a></td><td>USGS ShakeMap, public domain. Regions of distance decay: ESHM20 site model, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</td></tr>
+<tr><td><b>Records of 6 February 2023</b><br>Ruptures and station records of the Pazarcık and Elbistan earthquakes</td><td>146</td><td><a href="sarsinti/data/events.json" download>JSON</a></td><td>USGS ShakeMap. Recorded by the networks of AFAD and Kandilli Observatory (KOERI).</td></tr>
 </tbody></table></div>
 <h2>Area covered</h2>
 <p>All files cover the box from 25° to 46° east and 35° to 43° north. It takes in Türkiye and parts of its neighbors, because earthquakes and faults across a border still shake the ground on this side of it.</p>
@@ -44,7 +46,7 @@
 <tr><td><code>slip_rate_min_mm_yr</code>, <code>_max_</code>, <code>_mean_</code></td><td>Lowest and highest slip rate, and the average of the two, in millimeters a year</td></tr>
 </tbody></table></div>
 <h2>What is not here</h2>
-<p>MTA's active fault maps and AFAD's records are not on this site. MTA's terms ask for written permission before its maps are republished or altered, and we have not found terms for AFAD's data.</p>
+<p>MTA's active fault maps and AFAD's own catalogs and record files are not on this site. MTA's terms ask for written permission before its maps are republished or altered, and we have not found terms for AFAD's data. The records of 6 February 2023 above are the peak values USGS published.</p>
 </main>
 <!-- footer -->
 <footer class="site"><div>AnaFay: open tools and data for seismic hazard in Türkiye. For research and education, not for design or emergency decisions. <a href="feedback.html">Report a problem or suggest an improvement</a>.</div></footer>

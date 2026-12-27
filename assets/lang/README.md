@@ -7,6 +7,9 @@ translation, edit the right-hand side in `tr.js`. After changing English text an
 Numbers in angle brackets stand for links and bold text: `"See <1>Methods</1>."` becomes `"<1>Yöntemler</1> sayfasına bakın."`
 They can move within the sentence but must all stay. Names in curly brackets, such as `{n}`, are filled in by the scripts.
 
+`waiting.json` lists new English text whose Turkish has not been reviewed yet. It shows in English in both languages, and the
+test allows for it. Take each line out when its Turkish goes into `tr.js`.
+
 Pages ask browsers not to translate them (`translate="no"` and the `notranslate` tag). Keep both in new pages: technical
 terms have set Turkish equivalents, which a machine translation would replace.
 

@@ -1,0 +1,35 @@
+/* scenario shaking: the panel comes from map.css; this adds the map with results below it */
+html,body{height:auto}
+#app{height:calc(100vh - 100px);min-height:680px;flex:none}
+#panel .inner{padding:16px 20px 24px}
+#panel .inner>h2{font-size:17px;border-top:1px solid var(--line);padding-top:14px;margin:18px 0 8px}
+.modes label{display:flex;align-items:center;gap:9px;min-height:30px;font-size:15px}
+input[type=radio]{width:17px;height:17px;margin:0;accent-color:var(--fault);flex:none}
+input[type=range]{width:100%;height:28px;accent-color:var(--fault);margin:0}
+.slide{display:flex;gap:12px;align-items:center}
+.slide output{font-size:22px;font-weight:700;min-width:2.2em;text-align:right}
+.pair{align-items:flex-start}.pair .f{flex:1}
+.warn{background:#FFF4DC;border-left:4px solid #B7791F;padding:9px 12px;font-size:14px!important}
+#right{flex:1;display:flex;flex-direction:column}
+#mapbox{flex:1;position:relative;display:flex;min-height:300px}
+#map{flex:1}
+#legend{position:absolute;left:12px;bottom:34px;z-index:500;background:#fff;padding:9px 12px;border-radius:4px;box-shadow:0 1px 5px rgba(0,0,0,.3);font-size:13px;min-width:230px;max-width:270px;pointer-events:none}
+#legend b{display:block;margin-bottom:6px;line-height:1.3}
+#legend .bar{display:flex}#legend .bar i{flex:1;height:12px}
+#legend .ends{position:relative;height:17px;font-size:12px}
+#legend .ends span{position:absolute;transform:translateX(-50%)}
+#legend .rows{margin-top:5px;display:grid;gap:3px}#legend .rows div{display:flex;gap:7px;align-items:center}
+#results{flex:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;border-top:1px solid var(--line);padding:10px 20px 12px;height:326px;overflow-y:auto}
+#results h2{font-size:15.5px;margin:0 0 6px;line-height:1.3}
+#results .fine{margin:4px 0 0;line-height:1.4;max-width:none}
+#chart{position:relative}#chart svg{display:block;width:100%;height:226px;font-size:12px}
+#tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.2);padding:7px 10px;font-size:13px;line-height:1.4;white-space:nowrap}
+#place table{font-size:13.5px}#place td,#place th{padding:4px 10px 4px 0}#place th{border-bottom-width:1px}
+#place td:not(:first-child),#place th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#place tr[aria-current]{font-weight:700;background:var(--soft)}
+#place p{font-size:14px;margin:0 0 6px;max-width:none}
+.shade{image-rendering:pixelated}
+#about{width:100%;max-width:var(--max);margin:auto;padding:8px 20px 56px}
+#about h2{font-size:24px;margin:36px 0 10px}#about p,#about li{max-width:72ch}
+@media(max-width:1080px){#results{grid-template-columns:minmax(0,1fr);height:auto;max-height:none;overflow:visible;gap:18px}#app{height:auto}#mapbox{min-height:460px}#panel{overflow:visible}}
+@media(max-width:760px){#right{order:-1;flex:none}#mapbox{height:58vh;min-height:360px}#map{height:auto;min-height:0;order:0;flex:1}#results{padding:14px 20px}}
