@@ -18,6 +18,8 @@ def records(path):
         if path.endswith('.csv'):
             return sum(1 for _ in csv.reader(f)) - 1
         d = json.load(f)
+    if isinstance(d, list):
+        return len(d) - 1                                                           # hazard: one record a point, after the first
     if 'vs30_base64' in d:
         return sum(b > 0 for b in base64.b64decode(d['vs30_base64']))               # cells on land
     return sum(len(e['stations']) for e in d['events']) if 'events' in d else len(d['features'])

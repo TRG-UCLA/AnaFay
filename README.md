@@ -6,7 +6,7 @@ Open tools and data for seismic hazard in Türkiye, built as one website with a 
 |---|---|---|
 | **Katalog** | Earthquakes of magnitude 4.5 and larger since 1900 (USGS) | Available |
 | **Fay** | Crustal faults with slip rates (ESHM20) | Available |
-| **Tehlike** | Ground-shaking hazard for a site | In development |
+| **Tehlike** | Ground-shaking hazard for a site (preliminary) | In development |
 | **Sarsıntı** | Shaking estimated for a chosen earthquake, with ten ground motion models | Available |
 | **Saha**, **Tasarım**, **Risk** | Site conditions, design ground motions, risk | Planned |
 
@@ -19,7 +19,7 @@ Plain HTML, CSS and JavaScript, with no build step, server or API key. It follow
 asks for while it is open: earthquakes newer than the catalog file (USGS), and OpenStreetMap tiles if a visitor picks them.
 
 - `index.html`, `map.html`, `modules.html`, `data.html`, `methods.html`, `code.html`, `feedback.html`: the pages
-- `tehlike/`: the module for ground-shaking hazard; its README says how to add the tool
+- `tehlike/`: the module for ground-shaking hazard at a site (preliminary); its README gives the method and checks
 - `sarsinti/`: the module for scenario shaking, with its own data, scripts and tests; see its README
 - `assets/lang/`: the language switch, and the Turkish text in `tr.js`
 - `assets/logo/`: the logo for dark and light grounds, in black, and as an icon

@@ -5,13 +5,16 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tehlike · AnaFay</title>
-<meta name="description" content="Ground-shaking hazard for a site in Türkiye. In development.">
+<meta name="description" content="Hazard curves and uniform hazard spectra for any place in Türkiye, from the 2020 European Seismic Hazard Model.">
+<link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
 <!-- head -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 148 148'%3E%3Crect x='-24' y='-24' width='148' height='148' rx='30' fill='%230B3A43'/%3E%3Cpath d='M37 5H59L24 94H2Z' fill='%23FF6A3D'/%3E%3Cpath d='M60.7 21H69.7L98 94H75L69.2 80H37.5L44.2 63H62.1L58.4 45.6 53.8 38.5Z' fill='%23EAF6F5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/lang/lang.js"></script>
 <script src="../assets/lang/tr.js"></script>
 <!-- /head -->
+<link rel="stylesheet" href="../assets/map.css">
+<link rel="stylesheet" href="lib/tehlike.css">
 </head>
 <body>
 <!-- header -->
@@ -21,21 +24,44 @@
 <div class="row mods"><span class="label">Modules</span><nav aria-label="Modules"><a href="../map.html#earthquakes"><b>Katalog</b> <span>Earthquake catalog</span></a><a href="../map.html#faults"><b>Fay</b> <span>Faults and slip rates</span></a><a href="../tehlike/" aria-current="page"><b>Tehlike</b> <span>Ground-shaking hazard</span></a><a href="../sarsinti/"><b>Sarsıntı</b> <span>Scenario shaking</span></a></nav></div>
 </header>
 <!-- /header -->
-<main id="main" class="page">
-<h1>Tehlike</h1>
-<p class="lede">Ground-shaking hazard for any site in Türkiye. This module is in development, and no results are published yet.</p>
-<h2>What it will give</h2>
-<ul>
-<li><b>Hazard curves:</b> how often each level of shaking is expected to be exceeded at the site.</li>
-<li><b>Uniform hazard spectra:</b> the shaking at each period of vibration for a chosen return period.</li>
-</ul>
-<h2>Where the numbers will come from</h2>
-<p>The first version runs the 2020 European Seismic Hazard Model (ESHM20) in the OpenQuake engine. Its results will be compared with the model authors' published curves before they appear here, and the comparison will be shown. The model's earthquake catalog ends in 2014, before the February 2023 Kahramanmaraş earthquakes. Its authors say its results should not be used directly as design values.</p>
-<h2>Meanwhile</h2>
-<p>The map can already show <a href="../map.html#site">the faults and past earthquakes near a place</a> you choose.</p>
+<main id="app">
+<div id="panel"><div class="inner">
+<h1>Ground-shaking hazard</h1>
+<p>How strong the shaking could be at a place in Türkiye, and how often. Select a place on the map, choose a city or type coordinates.</p>
+<p class="warn"><b>Preliminary. Not for design.</b> For building design, use AFAD's official hazard map with TBDY 2018.</p>
+<p id="load-error" class="error" hidden>The data could not be loaded. Please reload the page.</p>
+<h2>Place</h2>
+<div class="f"><label for="city">City</label><select id="city" data-live></select></div>
+<form id="where"><div class="pair"><div class="f"><label for="lat">Latitude</label><input type="text" inputmode="decimal" id="lat"></div><div class="f"><label for="lon">Longitude</label><input type="text" inputmode="decimal" id="lon"></div></div>
+<button class="btn">Show this place</button></form>
+<p id="message" class="error" role="status" hidden data-live></p>
+<h2>Shown on the map</h2>
+<div class="f"><label for="im">Measure of shaking</label><select id="im" data-live></select></div>
+<div class="f"><label for="rp">Return period</label><select id="rp" data-live></select></div>
+<p class="fine">Mean hazard on rock (Vs30 800 m/s). Softer ground usually shakes more.</p>
+<div class="acts"><button class="btn" id="download">Download as CSV</button><button class="btn ghost" id="copy">Copy link</button></div>
+<p class="fine" id="copied" role="status" data-live></p>
+<p class="fine"><a href="#about">How this is computed, and its limits</a></p>
+</div></div>
+<div id="right">
+<div id="mapbox"><div id="map" role="region" aria-label="Map of ground-shaking hazard"></div><div id="legend" data-live></div></div>
+<div id="results">
+<section class="all"><h2 id="place-title" data-live></h2><p id="place-text" data-live></p></section>
+<section><h2 id="curve-title" data-live></h2><div class="chart" id="curve" data-live></div></section>
+<section><h2>Uniform hazard spectrum</h2><div class="chart" id="spectrum" data-live></div></section>
+<section class="all scroll"><h2>Shaking by return period, in g</h2><table id="values" data-live></table></section>
+</div></div>
 </main>
+<div class="page" id="about">
+<h2>How this is computed</h2>
+<div id="method" data-live></div>
+<p>Sources: Danciu et al. (2021), <a href="https://doi.org/10.12686/ESHM20-OQ-INPUT">ESHM20 input files</a>, CC BY 4.0. For Türkiye, that model cites MTA's active fault database among its sources: <a href="https://doi.org/10.1007/s10518-016-0041-2">Emre et al. (2018)</a>. Computed with the <a href="https://github.com/gem/oq-engine">OpenQuake engine</a>. Outline: Natural Earth.</p>
+<p>Compare for yourself: <a href="data/validation_pga_72_cities.csv" download>our values and the published ones at 72 cities</a>.</p>
+</div>
 <!-- footer -->
 <footer class="site"><div>AnaFay: open tools and data for seismic hazard in Türkiye. For research and education, not for design or emergency decisions. <a href="../feedback.html">Report a problem or suggest an improvement</a>.</div></footer>
 <!-- /footer -->
+<script src="../assets/vendor/leaflet/leaflet.js"></script>
+<script src="lib/tehlike.js"></script>
 </body>
 </html>
