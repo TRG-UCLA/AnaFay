@@ -43,7 +43,7 @@ const layerControl = L.control.layers({OpenStreetMap: osm, Plain: plain}, null, 
 const scale = L.control.scale({imperial: false, position: "bottomright"}).addTo(map);
 [map.getPane("mapPane"), map.attributionControl.getContainer(), scale.getContainer()].forEach(e => e.dataset.live = "");      // written here, not translated in place
 const faultLayer = L.layerGroup().addTo(map), ruptureLayer = L.layerGroup().addTo(map), pointLayer = L.layerGroup().addTo(map);
-const faultCanvas = L.canvas({pane: "faults", tolerance: 6}), ruptureCanvas = L.canvas({pane: "rupture"}), pointCanvas = L.canvas({pane: "points", tolerance: 3});
+const faultCanvas = L.canvas({pane: "faults"}), ruptureCanvas = L.canvas({pane: "rupture"}), pointCanvas = L.canvas({pane: "points", tolerance: 3});
 let shade = null, credits = "";
 function drawCredits(){                                    // the credit of what is on the map, in the page's language
   if (credits) map.attributionControl.removeAttribution(credits);
@@ -125,11 +125,40 @@ function drawShade(){
   shade = L.imageOverlay(canvas.toDataURL(), [[south, site.west + i0 * site.step], [north, site.west + i1 * site.step]], {pane: "shade", opacity: .88, className: "shade", interactive: false}).addTo(map);
 }
 const flip = c => c.map(([x, y]) => [y, x]);
+/* The panes for the rupture and the points lie over the faults and take every click, so the map itself looks for the fault under the pointer. */
+const faultLine = (f, style) => L.polyline(flip(f.geometry.coordinates), {renderer: faultCanvas, interactive: false, ...style});
 function drawFaults(){
-  faultLayer.clearLayers();
+  faultLayer.clearLayers(); point(null);
   if (S.mode !== "fault") return;
-  for (const f of Object.values(faults)) L.polyline(flip(f.geometry.coordinates), {renderer: faultCanvas, pane: "faults", color: f.properties.id === S.fault ? SEA : "#5B7A80", weight: f.properties.id === S.fault ? 3 : 1.5, opacity: f.properties.id === S.fault ? 1 : .8})
-    .on("click", e => { L.DomEvent.stop(e); S.fault = f.properties.id; S.position = .5; fitDepth(); update(true); }).addTo(faultLayer);
+  for (const f of Object.values(faults)) if (f.properties.id !== S.fault) faultLine(f, {color: "#5B7A80", weight: 1.8, opacity: .85}).addTo(faultLayer);
+  faultLine(faults[S.fault], {color: SEA, weight: 3.5}).addTo(faultLayer);
+}
+const toSegment = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], k = Math.min(1, Math.max(0, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - k * x, p[1] - a[1] - k * y); };
+const toLine = (p, line) => line.slice(1).reduce((d, b, i) => Math.min(d, toSegment(p, line[i], b)), Infinity);
+function faultAt(latlng, reach){                           // the nearest fault within a few pixels
+  const c = map.latLngToContainerPoint(latlng); let best = null, near = reach;
+  for (const f of Object.values(faults)) { const d = toLine([c.x, c.y], f.geometry.coordinates.map(([x, y]) => { const q = map.latLngToContainerPoint([y, x]); return [q.x, q.y]; })); if (d <= near) { near = d; best = f; } }
+  return best;
+}
+let pointed = null, glow = null;
+const tag = L.tooltip({direction: "top", offset: [0, -8], className: "fault-tag"});
+function point(f, latlng){                                 // shows which fault a click would select
+  if (f && f === pointed) { tag.setLatLng(latlng); return; }
+  if (glow) { glow.remove(); glow = null; } tag.remove(); pointed = f; map.getContainer().classList.toggle("on-fault", !!f);
+  if (f) { glow = faultLine(f, {color: "#D9431E", weight: 4}).addTo(map); tag.setLatLng(latlng).setContent(`${esc(f.properties.id)}: ${esc(t(styleName[styleOf(f)]))}`).addTo(map); }
+}
+/* the lists: the faults around a city, nearest first */
+const kmTo = (c, f) => { const k = 111.3 * Math.cos(c.lat * Math.PI / 180); return toLine([0, 0], f.geometry.coordinates.map(([x, y]) => [(x - c.lon) * k, (y - c.lat) * 111.2])); };
+const cityOf = f => cities.reduce((a, b) => kmTo(b, f) < kmTo(a, f) ? b : a);
+let around = {city: "", list: []};
+function setCity(c){
+  const list = Object.values(faults).map(f => ({f, km: kmTo(c, f)})).sort((a, b) => a.km - b.km);
+  around = {city: c.name, list: list.filter((x, i) => i < 10 || x.km <= 100)};
+}
+function chooseFault(id, fit){
+  S.fault = id; S.position = .5; fitDepth(); if (!around.list.some(x => x.f.properties.id === id)) setCity(cityOf(faults[id]));
+  R = measureDistances(buildRupture()); if (S.place && RUPTURE.distances(R.prepared, S.place.lon, S.place.lat).rjb > RMAX) S.place = null;    // too far to compare models there
+  update(true, fit);
 }
 function drawRupture(){
   ruptureLayer.clearLayers(); const r = R.rupture;
@@ -209,9 +238,12 @@ function drawPlace(){
 function fitDepth(){ const p = faults[S.fault].properties; S.depth = Math.round((p.depth_top_km + p.depth_bottom_km) / 2); }
 function drawControls(){
   document.querySelectorAll("[name=mode]").forEach(b => { b.checked = b.value === S.mode; });
-  $("for-event").hidden = S.mode !== "event"; $("for-scenario").hidden = S.mode === "event"; $("for-point").hidden = S.mode !== "point"; $("f-position").hidden = S.mode !== "fault";
+  $("for-event").hidden = S.mode !== "event"; $("for-scenario").hidden = S.mode === "event"; $("for-point").hidden = S.mode !== "point"; $("f-position").hidden = $("for-fault").hidden = S.mode !== "fault";
   $("mode-help").textContent = t({fault: "Select a fault line on the map.", point: "Select the map to place the middle of the earthquake, or type its coordinates.", event: "The rupture is the one USGS used. Select a circle to compare a record with the models."}[S.mode]);
   const fill = (id, list, value) => { $(id).innerHTML = list.map(([v, s, off]) => `<option value="${esc(v)}"${off ? " disabled" : ""}>${esc(s)}</option>`).join(""); $(id).value = value; };
+  if (!around.list.some(x => x.f.properties.id === S.fault)) setCity(cityOf(faults[S.fault]));
+  fill("city", cities.map(c => [c.name, c.name]).sort((a, b) => a[0].localeCompare(b[0], "tr")), around.city);
+  fill("fault", around.list.map(({f, km}) => [f.properties.id, t("{d} km away, {style} ({id})", {d: num(km, 0), style: t(styleName[styleOf(f)]).toLocaleLowerCase(AnaFay.lang), id: f.properties.id})]), S.fault);
   fill("event", Object.values(events).map(e => [e.id, `${t(e.name)}, Mw ${num(e.mag, 1)}`]), S.event);
   const grouped = (id, groups, value) => { $(id).innerHTML = groups.filter(g => g[1].length).map(([label, list]) => `<optgroup label="${esc(label)}">${list.map(([v, s]) => `<option value="${esc(v)}">${esc(s)}</option>`).join("")}</optgroup>`).join(""); $(id).value = value; };
   const models = own => Object.entries(GMM.MODELS).filter(([, m]) => m.ims.includes(S.im) === own).map(([id, m]) => [id, t(m.short)]);
@@ -287,12 +319,18 @@ function connect(){
     document.activeElement.blur(); update(true, S.mode === "event"); });
   for (const id of ["mag", "position", "lat", "lon", "strike", "dip", "depth"]) $(id).oninput = () => { readInputs(); soon(true); };
   $("style").onchange = () => { S.style = $("style").value; if (S.style !== "strike-slip" && S.dip === 90) S.dip = S.style === "normal" ? 60 : 45; if (S.style === "strike-slip") S.dip = 90; update(true); };
+  $("city").onchange = () => { setCity(cities.find(c => c.name === $("city").value)); chooseFault(around.list[0].f.properties.id, true); };
+  $("fault").onchange = () => chooseFault($("fault").value, true);
   $("event").onchange = () => { S.event = $("event").value; S.place = null; update(true, true); };
   $("model").onchange = () => { S.model = $("model").value; matchMeasure(); update(); switched = ""; };
   $("im").onchange = () => { S.im = $("im").value; matchModel(); update(); switched = ""; };
   $("level").onchange = () => { S.level = +$("level").value; update(); };
   $("ground").onchange = () => { S.ground = $("ground").value; update(); };
-  map.on("click", e => { const {lat, lng: lon} = e.latlng; if (!inside(lon, lat)) return;
+  const reach = matchMedia("(pointer: coarse)").matches ? 18 : 9;
+  map.on("mousemove", e => { if (S.mode === "fault" && reach < 18) point(faultAt(e.latlng, reach), e.latlng); }).on("mouseout movestart", () => point(null));
+  map.on("click", e => { const {lat, lng: lon} = e.latlng, hit = S.mode === "fault" && faultAt(e.latlng, reach);
+    if (hit) { if (hit.properties.id !== S.fault) { chooseFault(hit.properties.id); return; } }
+    if (!inside(lon, lat)) return;
     if (S.mode === "point" && document.querySelector("[name=click]:checked").value === "quake") { S.lat = +lat.toFixed(3); S.lon = +lon.toFixed(3); update(true); return; }
     S.place = {lat, lon}; update(); });
   $("download").onclick = () => { const r = R.rupture, m = GMM.MODELS[S.model], unit = MEASURES[S.im][1];
@@ -316,6 +354,6 @@ Promise.all([load("data/site.json"), load("data/events.json"), load("../data/fau
   readSite(s); e.events.forEach(x => { events[x.id] = x; }); f.features.forEach(x => { faults[x.properties.id] = x; }); drawBase(b);
   if (!faults[S.fault]) S.fault = Object.keys(faults)[0];
   fitDepth(); readLink(); connect(); update(true, true);
-  window.SARSINTI = {state: S, get result() { return R; }, shaking};
+  window.SARSINTI = {state: S, get result() { return R; }, get pointed() { return pointed && pointed.properties.id; }, shaking};
 }).catch(err => { console.error(err); $("load-error").hidden = false; });
 })();

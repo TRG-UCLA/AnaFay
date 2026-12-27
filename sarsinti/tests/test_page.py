@@ -21,6 +21,17 @@ def main():
         def go(h="", lang="en"):
             page.goto("about:blank"); page.goto(url + "?lang=" + lang + h); page.wait_for_function("window.SARSINTI && SARSINTI.result"); page.wait_for_timeout(250)
         go(); shot("fault")
+        # real clicks on the map: every layer above the faults must let them through
+        go("#mode=fault&fault=TRCF03E"); box = page.locator("#map").bounding_box(); got = set(); aimed = []
+        for y in range(60, 420, 18):
+            for x in range(80, 1000, 60):
+                page.mouse.move(box["x"] + x, box["y"] + y); want = page.evaluate("SARSINTI.pointed")
+                if len(aimed) < 12 and want and want not in aimed:
+                    page.mouse.click(box["x"] + x, box["y"] + y); aimed.append(want); got.add(page.evaluate("SARSINTI.state.fault"))
+        check("clicking a fault line selects the fault named under the pointer", len(aimed) == 12 and got == set(aimed), (aimed, got)); shot("clicked")
+        page.select_option("#city", "Konya"); near = page.evaluate("SARSINTI.state.fault"); check("choosing a city takes its nearest fault", page.input_value("#fault") == near and near not in aimed and page.locator("#fault option").count() >= 10); shot("city")
+        other = page.locator("#fault option").nth(3).get_attribute("value"); page.select_option("#fault", other); check("a fault can be chosen from the list", page.evaluate("SARSINTI.state.fault") == other and other in page.inner_text("#rupture-text") and "200 km" not in page.inner_text("#place"))
+        go()
         s = page.evaluate("(() => { const r = SARSINTI.result; return {n: r.cells.length, far: Math.max(...r.cells.map(c => c.rjb)), len: r.rupture.length}; })()")
         check("a scenario on a fault is computed", s["n"] > 10000 and s["far"] <= 200 and abs(s["len"] - 10 ** (-2.57 + .62 * 7)) < .5, s)
         check("the table has the seven models that give PGA", page.locator("#place tbody tr").count() == 7 and "3 models" in page.inner_text("#place"))
@@ -48,6 +59,11 @@ def main():
         r = page.evaluate("""s => { const p = SARSINTI.result.prepared; return s.map(x => { const d = RUPTURE.distances(p, x.lon, x.lat); return Math.log(x.obs.PGA) - SARSINTI.shaking('KWBC20', d, x.vs30, 0).ln; }); }""", [x for x in ev["stations"] if "PGA" in x["obs"]])
         check("average misfit to the Pazarcik records is small", abs(sum(r) / len(r)) < .3, sum(r) / len(r))
         check("a warning shows beyond the model's magnitudes", page.is_visible("#model-warn"))
+        old = page.inner_text("#place-title"); q = page.locator("#map").bounding_box()
+        for i in range(400):
+            page.mouse.click(q["x"] + 330 + i % 20 * 20, q["y"] + 60 + i // 20 * 15)
+            if page.evaluate("!!(SARSINTI.state.place && SARSINTI.state.place.station)"): break
+        check("clicking a circle selects the station", page.evaluate("!!SARSINTI.state.place.station") and page.inner_text("#place-title") != old)
         page.select_option("#im", "CAV"); check("no records are claimed for CAV", page.locator("#chart circle").count() == 0 and "Recorded" not in page.inner_text("#legend") and "do not include" in page.inner_text("#mode-help")); shot("event_cav")
         go("#mode=fault&im=RSD595"); check("a link with only a measure gets a model for it", page.evaluate("SARSINTI.state.model") == "WLZ25" and page.evaluate("SARSINTI.state.im") == "RSD595")
         go("#mode=point&lat=38.4&lon=27.2&mag=6.6&style=normal&strike=280&dip=55&depth=8&model=CY14&im=SA(1.0)&level=1&ground=270"); shot("point")
