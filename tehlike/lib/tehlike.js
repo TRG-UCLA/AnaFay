@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-3-Clause
-   AnaFay, ground-shaking hazard: the page. Reads data/hazard.json; accepts ?lat=&lon=.
+   AnaFay, ground-shaking hazard: the page. Reads data/hazard-meta.json and data/hazard.bin.gz, a small copy of data/hazard.json; accepts ?lat=&lon=.
    Text goes through AnaFay.t(), keyed by the English (see assets/lang/README.md). */
 "use strict";
 (() => {
@@ -10,7 +10,7 @@ const RAMP = ["#FCE9DD", "#F9CDB4", "#F3A583", "#E87A54", "#D04E2C", "#A12A16", 
 const CITIES = [["İstanbul", 41.01, 28.98], ["Ankara", 39.93, 32.86], ["İzmir", 38.42, 27.14], ["Bursa", 40.19, 29.06], ["Antalya", 36.90, 30.70], ["Adana", 37.00, 35.32], ["Konya", 37.87, 32.48],
   ["Gaziantep", 37.07, 37.38], ["Antakya", 36.20, 36.16], ["Kahramanmaraş", 37.58, 36.94], ["Malatya", 38.35, 38.32], ["Elazığ", 38.67, 39.22], ["Erzincan", 39.75, 39.49], ["Erzurum", 39.90, 41.27],
   ["Van", 38.49, 43.38], ["Trabzon", 41.00, 39.72], ["Samsun", 41.29, 36.33], ["Düzce", 40.84, 31.16], ["Denizli", 37.78, 29.09], ["Diyarbakır", 37.91, 40.24]];
-let D, points = [], place = null, im = 0, rp = 475, shade = null, credits = "", breaks = [];
+let D, points = [], place = null, im = 0, rp = 475, shade = null, shaded = "", credits = "", breaks = [];
 const text = v => v === null ? "–" : num(v, v < .01 ? 3 : 2), years = r => t("{n} years", {n: num(r)});
 const measure = k => k ? t("Spectral acceleration at {n} s", {n: num(D.T[k])}) : t("Peak ground acceleration (PGA)"), brief = k => k ? `SA ${num(D.T[k])} s` : "PGA";
 
@@ -43,16 +43,23 @@ function drawCredits(){                                    // the credit of what
   map.attributionControl.addAttribution(credits); AnaFay.translate(layerControl.getContainer());
 }
 map.on("baselayerchange layeradd layerremove", e => { if (e.layer === osm || e.layer === plain) drawCredits(); });
-function drawShade(){
-  const cells = points.filter(p => !p.extra).map(p => ({...p, v: shakingAt(p, im, rp)})), sorted = cells.map(c => c.v).filter(v => v !== null).sort((a, b) => a - b), half = D.step / 2;
+function shadeMap(){                                       // cells of one color, joined along each row, make one path: a fine grid stays quick
+  const cells = points.filter(p => !p.extra).map(p => ({lon: p.lon, lat: p.lat, v: shakingAt(p, im, rp)})).filter(c => c.v !== null), sorted = cells.map(c => c.v).sort((a, b) => a - b), half = D.step / 2;
   breaks = [...new Set([.08, .25, .45, .65, .82, .94].map(q => +sorted[Math.floor(q * sorted.length)].toPrecision(1)))];
   const all = D.outline.flat(), box = L.latLngBounds(all.map(([x, y]) => [y, x])), xy = (lon, lat) => { const p = L.CRS.EPSG3857.project(L.latLng(lat, lon)); return [p.x / 1000, -p.y / 1000]; };
   const [x0, y0] = xy(box.getWest(), box.getNorth()), [x1, y1] = xy(box.getEast(), box.getSouth());
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`); svg.setAttribute("preserveAspectRatio", "none");
   const outline = D.outline.map(r => "M" + r.map(([x, y]) => xy(x, y).map(v => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
-  svg.innerHTML = `<clipPath id="land"><path d="${outline}"/></clipPath><g clip-path="url(#land)" shape-rendering="crispEdges">` + cells.filter(c => c.v !== null).map(c => { const [a, b] = xy(c.lon - half, c.lat + half), [e, f] = xy(c.lon + half, c.lat - half);
-    return `<rect x="${a}" y="${b}" width="${e - a + .3}" height="${f - b + .3}" fill="${RAMP[breaks.filter(z => c.v >= z).length]}"/>`; }).join("") + `</g><path d="${outline}" fill="none" stroke="${SEA}" stroke-width="1.6"/>`;
+  const paths = RAMP.map(() => ""), add = r => { const [a, b] = xy(r.west - half, r.lat + half), [e, f] = xy(r.east + half, r.lat - half); paths[r.color] += `M${a.toFixed(2)} ${b.toFixed(2)}H${(e + .3).toFixed(2)}V${(f + .3).toFixed(2)}H${a.toFixed(2)}Z`; };
+  let run = null;
+  for (const c of cells.sort((a, b) => a.lat - b.lat || a.lon - b.lon)) { const color = breaks.filter(z => c.v >= z).length;
+    if (run && run.lat === c.lat && run.color === color && c.lon - run.east < D.step * 1.5) run.east = c.lon; else { if (run) add(run); run = {lat: c.lat, west: c.lon, east: c.lon, color}; } }
+  if (run) add(run);
+  svg.innerHTML = `<clipPath id="land"><path d="${outline}"/></clipPath><g clip-path="url(#land)" shape-rendering="crispEdges">` + paths.map((d, i) => d && `<path d="${d}" fill="${RAMP[i]}"/>`).join("") + `</g><path d="${outline}" fill="none" stroke="${SEA}" stroke-width="1.6"/>`;
   shade?.remove(); shade = L.svgOverlay(svg, box, {pane: "shade", opacity: .9, interactive: false}).addTo(map);
+}
+function drawShade(){
+  if (shaded !== `${im} ${rp}`) { shadeMap(); shaded = `${im} ${rp}`; }                                // another place leaves the map as it is
   $("legend").innerHTML = `<b>${esc(measure(im))}, g</b><div class="bar">${RAMP.slice(0, breaks.length + 1).map(c => `<i style="background:${c}"></i>`).join("")}</div><div class="ends">${breaks.map((v, i) => `<span style="left:${100 * (i + 1) / (breaks.length + 1)}%">${num(v)}</span>`).join("")}</div><div class="rows">${esc(t("Return period: {n} years", {n: num(rp)}))}</div>`;
 }
 function drawMark(){ mark.clearLayers(); for (const [color, weight] of [["#fff", 6], [SEA, 3]]) L.circleMarker([place.lat, place.lon], {pane: "mark", radius: 9, color, weight, fill: false, interactive: false}).addTo(mark); }
@@ -134,9 +141,18 @@ function drawBase(g){
   L.geoJSON(g, {pane: "base", interactive: false, renderer: L.svg({pane: "base", padding: .5}), filter: f => f.properties.kind !== "city", style: f => style[f.properties.kind]}).addTo(plain);
   for (const f of g.features.filter(f => f.properties.kind === "city")) L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {interactive: false, keyboard: false, icon: L.divIcon({className: "city", html: esc(f.properties.name), iconSize: null, iconAnchor: [3, 10]})}).addTo(plain);
 }
-const load = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-Promise.all([load("data/hazard.json"), load("../data/basemap/region.geojson")]).then(([a, base]) => {
-  D = a[0]; points = a.slice(1).map(([lon, lat, h, extra]) => ({lon, lat, h: h.map(q => q.map(v => v / 100)), extra: !!extra})); drawBase(base); drawCredits();
+/* The packed curves, written by repro/pack.py: lon and lat x 100 (16 bit), a mark for extra points, then for each measure and level the step down from the level before, x 100 */
+async function unpack(meta, r){
+  let buffer = await r.arrayBuffer(); const head = new Uint8Array(buffer, 0, 2);
+  if (head[0] === 31 && head[1] === 139) buffer = await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();      // some servers unpack it themselves
+  const n = meta.n, levels = meta.L[0].length, view = new DataView(buffer), steps = new Uint8Array(buffer, 5 * n);
+  if (steps.length !== n * meta.T.length * levels) throw new Error("hazard.bin.gz has the wrong length");
+  return Array.from({length: n}, (_, i) => ({lon: view.getInt16(2 * i, true) / 100, lat: view.getInt16(2 * (n + i), true) / 100, extra: !!view.getUint8(4 * n + i),
+    h: meta.T.map((_, m) => { let v = 100; return Array.from({length: levels}, (_, k) => (v -= steps[(m * levels + k) * n + i]) / 100); })}));
+}
+const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r; }), load = u => get(u).then(r => r.json());
+Promise.all([load("data/hazard-meta.json"), get("data/hazard.bin.gz"), load("../data/basemap/region.geojson")]).then(async ([meta, packed, base]) => {
+  D = meta; points = await unpack(meta, packed); drawBase(base); drawCredits();
   const q = new URLSearchParams(location.search), value = k => q.get(k) ? Number(q.get(k)) : NaN; im = Math.max(0, D.T.indexOf(value("im"))); if (PERIODS.includes(value("rp"))) rp = value("rp");
   const asked = Number.isFinite(value("lat")) && Number.isFinite(value("lon")), city = CITIES.find(c => c[1] === value("lat") && c[2] === value("lon"));
   if (!(asked && choose(value("lat"), value("lon"), city?.[0]))) { choose(CITIES[0][1], CITIES[0][2], CITIES[0][0]); if (q.has("lat") || q.has("lon")) say("The link did not lead to a place inside Türkiye, so İstanbul is shown."); }

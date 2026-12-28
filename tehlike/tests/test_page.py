@@ -25,6 +25,8 @@ def main():
         def go(q=""):
             page.goto(url + "?lang=en" + q); page.wait_for_function("window.TEHLIKE"); page.wait_for_timeout(300)
         go(); check("it opens on İstanbul", page.inner_text("#place-title").startswith("İstanbul: "), page.inner_text("#place-title"))
+        same = page.evaluate("() => TEHLIKE.points.map(p => [p.lon, p.lat, p.h.map(q => q.map(v => Math.round(v * 100))), ...(p.extra ? [1] : [])])"); key = lambda q: (len(q) > 3, round(q[1], 2), round(q[0], 2))
+        check("the packed curves are those of hazard.json", [[*key(q), q[2]] for q in sorted(same, key=key)] == [[*key(q), q[2]] for q in sorted(rows, key=key)] and page.evaluate("TEHLIKE.data.method") == head["method"])
         worst = 0
         for lon, lat, h, *_ in rows[::40]:
             go(f"&lat={lat}&lon={lon}&im=0.2&rp=2475"); got = page.evaluate("[43, 72, 475, 975, 2475].map(r => TEHLIKE.data.T.map((_, k) => TEHLIKE.shakingAt(TEHLIKE.place.point, k, r)))")

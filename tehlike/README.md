@@ -1,13 +1,13 @@
 # Tehlike: site hazard for Türkiye
 
-Status: PRELIMINARY, not for design. Grid of 0.2 degrees: 2,187 points plus 26 extra. All four parts of the run are complete.
+Status: PRELIMINARY, not for design. Grid of 0.1 degrees: 8,731 points plus 1 extra. All parts of the run are complete.
 
-The page is `index.html` with `lib/`; it reads `data/hazard.json`. New data under the same name needs no other change.
+The page is `index.html` with `lib/`. It reads `data/hazard-meta.json` and `data/hazard.bin.gz`, a packed copy of `data/hazard.json` with the same numbers. After new data, run `python3 tehlike/repro/pack.py tehlike/data/hazard.json tehlike/data` from the repository root.
 The text on method and checks comes from the data file.
 Open at a point with `?lat=39.75&lon=39.49`. `&im=0.2` sets the period (0 is PGA) and `&rp=475` the return period. A link outside the grid shows İstanbul and says so.
 
 ## Data
-- `data/hazard.json`: what the page reads. First record holds periods `T`, levels `L` (g), `step`, outline and method text. Every other record is `[lon, lat, curves]`, with 100 x log10 of the mean annual rate at each level. A fourth value of 1 marks an extra point that is not on the regular grid, so do not draw it as a map cell.
+- `data/hazard.json`: the full data, offered for download. First record holds periods `T`, levels `L` (g), `step`, outline and method text. Every other record is `[lon, lat, curves]`, with 100 x log10 of the mean annual rate at each level. A fourth value of 1 marks an extra point that is not on the regular grid, so do not draw it as a map cell.
 - `data/validation_pga_72_cities.csv`: comparison with the published curves.
 - `data/nearby_points_check.txt`: the same comparison at grid points around the cities that differ most.
 
@@ -19,10 +19,13 @@ Open at a point with `?lat=39.75&lon=39.49`. `&im=0.2` sets the period (0 is PGA
   - full enumeration of the logic tree (20,199,375 realizations) in place of 10,000 samples
   - 8 measures (PGA and SA at 0.1, 0.2, 0.3, 0.5, 1, 2 and 3 s) in place of 17
   - mean only, averaged as rates (`use_rates = true`), with no percentiles
-  - sites in Türkiye only, split into parts so an interruption costs one part
+  - sites in Türkiye only, split into parts so an interruption costs one part. The 0.2 degree grid was run first (`job_p*`, 4 parts). The other 0.1 degree nodes were run in 24 regional parts (`job_g*`)
 - `repro/*.py` are the scripts as run. They contain paths from the machine they ran on.
 
 ## Checks
+
+Every regional part recomputed three nodes of the 0.2 degree grid. The largest relative difference in annual probability was 0.003%, for probabilities above 0.0004. New and reused points vary from their neighbours by the same amount, so there is no visible seam.
+
 PGA at the ESHM20 grid node nearest each of 72 Turkish cities, against mean curves read from the published plots (`additional_materials/comparison_plots`).
 
 | Annual probability | Median ratio | Within 5% | Within 10% |
