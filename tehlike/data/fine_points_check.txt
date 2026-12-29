@@ -1,0 +1,35 @@
+PGA against published ESHM20 curves, at cities where a 0.05 degree point is closer than the 0.1 degree point.
+err is the largest absolute log ratio at annual probabilities 0.02, 0.0021 and 0.0004.
+
+Adana          coarse 4.0 km err 0.07 | fine 0.4 km err 0.07
+Adiyaman       coarse 4.0 km err 0.09 | fine 1.6 km err 0.16
+Afyonkarahisar coarse 5.9 km err 0.02 | fine 1.2 km err 0.14
+Ankara         coarse 4.2 km err 0.06 | fine 2.8 km err 0.09
+Aydin          coarse 6.2 km err 0.06 | fine 1.3 km err 0.06
+Bolu           coarse 4.0 km err 0.06 | fine 2.5 km err 0.15
+Corlu          coarse 4.8 km err 0.03 | fine 2.2 km err 0.10
+Denizli        coarse 3.1 km err 0.20 | fine 2.7 km err 0.32
+Diyarbakir     coarse 4.0 km err 0.30 | fine 1.4 km err 0.27
+Duzce          coarse 5.0 km err 0.00 | fine 2.1 km err 0.37
+Elazig         coarse 4.9 km err 0.04 | fine 2.2 km err 0.09
+Erzincan       coarse 5.2 km err 0.08 | fine 1.0 km err 0.24
+Eskisehir      coarse 4.3 km err 0.04 | fine 2.7 km err 0.21
+Gaziantep      coarse 3.7 km err 0.08 | fine 1.9 km err 0.05
+Golcuk         coarse 5.4 km err 0.05 | fine 1.9 km err 0.31
+Hatay          coarse 2.7 km err 0.01 | fine 1.8 km err 0.02
+Izmir          coarse 3.9 km err 0.28 | fine 1.6 km err 0.26
+Kahramanmaras  coarse 3.4 km err 0.02 | fine 2.0 km err 0.04
+Kayseri        coarse 3.7 km err 0.02 | fine 1.9 km err 0.08
+Kocaeli        coarse 5.0 km err 0.02 | fine 2.0 km err 0.22
+Konya          coarse 3.3 km err 0.07 | fine 2.4 km err 0.03
+Korfez         coarse 3.4 km err 0.02 | fine 2.6 km err 0.24
+Manisa         coarse 4.3 km err 0.03 | fine 1.5 km err 0.02
+Mersin         coarse 3.3 km err 0.09 | fine 1.2 km err 0.13
+Nazilli        coarse 3.9 km err 0.02 | fine 1.6 km err 0.02
+Salihli        coarse 4.1 km err 0.02 | fine 2.3 km err 0.08
+Sanliurfa      coarse 4.8 km err 0.10 | fine 1.4 km err 0.14
+Siirt          coarse 5.5 km err 0.19 | fine 1.7 km err 0.09
+Tekirdag       coarse 3.6 km err 0.04 | fine 2.2 km err 0.03
+Tokat          coarse 2.5 km err 0.13 | fine 2.3 km err 0.06
+Torbali        coarse 4.6 km err 0.10 | fine 2.3 km err 0.06
+{'coarse': 20, 'fine': 11} {'coarse': (0.057, 0.297), 'fine': (0.092, 0.368)}

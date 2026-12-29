@@ -171,9 +171,9 @@
    "title": "Hazard curves on rock (preliminary)",
    "file": {
     "path": "tehlike/data/hazard.json",
-    "records": 8732,
-    "bytes": 8033450,
-    "sha256": "2385ddcf461531ce6477942ca79be97adee76aa20059f82e81d480f62e238969"
+    "records": 17542,
+    "bytes": 16075848,
+    "sha256": "8ad9a984fd34f8370d77e6b64ec34f60d9c180443c75227c1e8b268a5018a74b"
    },
    "script": "tehlike/repro/combine.py",
    "source": {
@@ -192,7 +192,7 @@
    },
    "processing": [
     "Computed with OpenQuake 3.25.1, with the full logic tree in place of 10,000 samples. Mean hazard only, on rock with Vs30 of 800 m/s.",
-    "Eight measures of shaking, at points in Türkiye every 0.1°.",
+    "Eight measures of shaking, at points in Türkiye every 0.1°, and every 0.05° near major faults and large cities.",
     "Peak ground acceleration was compared with the published curves at 72 cities. The comparison is on the Tehlike page."
    ]
   }

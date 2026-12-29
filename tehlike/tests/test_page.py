@@ -25,14 +25,15 @@ def main():
         def go(q=""):
             page.goto(url + "?lang=en" + q); page.wait_for_function("window.TEHLIKE"); page.wait_for_timeout(300)
         go(); check("it opens on İstanbul", page.inner_text("#place-title").startswith("İstanbul: "), page.inner_text("#place-title"))
-        same = page.evaluate("() => TEHLIKE.points.map(p => [p.lon, p.lat, p.h.map(q => q.map(v => Math.round(v * 100))), ...(p.extra ? [1] : [])])"); key = lambda q: (len(q) > 3, round(q[1], 2), round(q[0], 2))
+        same = page.evaluate("() => TEHLIKE.points.map(p => [p.lon, p.lat, p.h.map(q => q.map(v => Math.round(v * 100))), ...(p.kind ? [p.kind] : [])])"); key = lambda q: (q[3] if len(q) > 3 else 0, round(q[1], 2), round(q[0], 2))
         check("the packed curves are those of hazard.json", [[*key(q), q[2]] for q in sorted(same, key=key)] == [[*key(q), q[2]] for q in sorted(rows, key=key)] and page.evaluate("TEHLIKE.data.method") == head["method"])
-        worst = 0
-        for lon, lat, h, *_ in rows[::40]:
-            go(f"&lat={lat}&lon={lon}&im=0.2&rp=2475"); got = page.evaluate("[43, 72, 475, 975, 2475].map(r => TEHLIKE.data.T.map((_, k) => TEHLIKE.shakingAt(TEHLIKE.place.point, k, r)))")
-            for r, line in zip([43, 72, 475, 975, 2475], got):
-                for k, g in enumerate(line):
-                    w = value(head["L"][k], h[k], r); worst = max(worst, abs(g / w - 1) if g and w else 0 if g is None and w is None else 9)
+        def off(q, got):                                   # the largest difference from the values worked out here
+            pairs = [(g, value(head["L"][k], q[2][k], r)) for r, line in zip([43, 72, 475, 975, 2475], got) for k, g in enumerate(line)]
+            return max(abs(g / w - 1) if g and w else 0 if g is None and w is None else 9 for g, w in pairs)
+        some = rows[::23]; at = page.evaluate("s => { const m = new Map(TEHLIKE.points.map(p => [p.lon.toFixed(2) + ' ' + p.lat.toFixed(2), p])); return s.map(q => { const p = m.get(q); return [43, 72, 475, 975, 2475].map(r => TEHLIKE.data.T.map((_, k) => TEHLIKE.shakingAt(p, k, r))); }); }", [f"{q[0]:.2f} {q[1]:.2f}" for q in some])
+        worst = max(off(q, got) for q, got in zip(some, at))
+        for q in rows[::max(1, len(rows) // 12)]:          # and through links
+            go(f"&lat={q[1]}&lon={q[0]}&im=0.2&rp=2475"); worst = max(worst, off(q, page.evaluate("[43, 72, 475, 975, 2475].map(r => TEHLIKE.data.T.map((_, k) => TEHLIKE.shakingAt(TEHLIKE.place.point, k, r)))")))
         check("values match a separate calculation", worst < 1e-6, worst)
         check("the link sets the measure and the return period", page.eval_on_selector("#im", "e => e.selectedIndex") == 2 and page.input_value("#rp") == "2475")
         near = page.evaluate("s => s.map(([lat, lon]) => { let b = null; for (const p of TEHLIKE.points) { const d = Math.hypot(p.lat - lat, (p.lon - lon) * Math.cos(lat * Math.PI / 180)); if (!b || d < b.d) b = {d, p}; } return b.d < .01 ? TEHLIKE.shakingAt(b.p, 0, 1 / -Math.log(1 - .0021)) : null; })", [[float(c["node_lat"]), float(c["node_lon"])] for c in ours])

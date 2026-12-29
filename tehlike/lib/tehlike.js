@@ -44,18 +44,20 @@ function drawCredits(){                                    // the credit of what
 }
 map.on("baselayerchange layeradd layerremove", e => { if (e.layer === osm || e.layer === plain) drawCredits(); });
 function shadeMap(){                                       // cells of one color, joined along each row, make one path: a fine grid stays quick
-  const cells = points.filter(p => !p.extra).map(p => ({lon: p.lon, lat: p.lat, v: shakingAt(p, im, rp)})).filter(c => c.v !== null), sorted = cells.map(c => c.v).sort((a, b) => a - b), half = D.step / 2;
+  const cells = points.filter(p => p.kind !== 1).map(p => ({lon: p.lon, lat: p.lat, fine: p.kind === 2, v: shakingAt(p, im, rp)})).filter(c => c.v !== null), sorted = cells.filter(c => !c.fine).map(c => c.v).sort((a, b) => a - b);
   breaks = [...new Set([.08, .25, .45, .65, .82, .94].map(q => +sorted[Math.floor(q * sorted.length)].toPrecision(1)))];
   const all = D.outline.flat(), box = L.latLngBounds(all.map(([x, y]) => [y, x])), xy = (lon, lat) => { const p = L.CRS.EPSG3857.project(L.latLng(lat, lon)); return [p.x / 1000, -p.y / 1000]; };
   const [x0, y0] = xy(box.getWest(), box.getNorth()), [x1, y1] = xy(box.getEast(), box.getSouth());
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`); svg.setAttribute("preserveAspectRatio", "none");
   const outline = D.outline.map(r => "M" + r.map(([x, y]) => xy(x, y).map(v => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
-  const paths = RAMP.map(() => ""), add = r => { const [a, b] = xy(r.west - half, r.lat + half), [e, f] = xy(r.east + half, r.lat - half); paths[r.color] += `M${a.toFixed(2)} ${b.toFixed(2)}H${(e + .3).toFixed(2)}V${(f + .3).toFixed(2)}H${a.toFixed(2)}Z`; };
+  const layer = (list, size) => {
+  const half = size / 2, paths = RAMP.map(() => ""), add = r => { const [a, b] = xy(r.west - half, r.lat + half), [e, f] = xy(r.east + half, r.lat - half); paths[r.color] += `M${a.toFixed(2)} ${b.toFixed(2)}H${(e + .3).toFixed(2)}V${(f + .3).toFixed(2)}H${a.toFixed(2)}Z`; };
   let run = null;
-  for (const c of cells.sort((a, b) => a.lat - b.lat || a.lon - b.lon)) { const color = breaks.filter(z => c.v >= z).length;
-    if (run && run.lat === c.lat && run.color === color && c.lon - run.east < D.step * 1.5) run.east = c.lon; else { if (run) add(run); run = {lat: c.lat, west: c.lon, east: c.lon, color}; } }
+  for (const c of list.sort((a, b) => a.lat - b.lat || a.lon - b.lon)) { const color = breaks.filter(z => c.v >= z).length;
+    if (run && run.lat === c.lat && run.color === color && c.lon - run.east < size * 1.5) run.east = c.lon; else { if (run) add(run); run = {lat: c.lat, west: c.lon, east: c.lon, color}; } }
   if (run) add(run);
-  svg.innerHTML = `<clipPath id="land"><path d="${outline}"/></clipPath><g clip-path="url(#land)" shape-rendering="crispEdges">` + paths.map((d, i) => d && `<path d="${d}" fill="${RAMP[i]}"/>`).join("") + `</g><path d="${outline}" fill="none" stroke="${SEA}" stroke-width="1.6"/>`;
+  return paths.map((d, i) => d && `<path d="${d}" fill="${RAMP[i]}"/>`).join(""); };
+  svg.innerHTML = `<clipPath id="land"><path d="${outline}"/></clipPath><g clip-path="url(#land)" shape-rendering="crispEdges">` + layer(cells.filter(c => !c.fine), D.step) + layer(cells.filter(c => c.fine), D.fineStep) + `</g><path d="${outline}" fill="none" stroke="${SEA}" stroke-width="1.6"/>`;
   shade?.remove(); shade = L.svgOverlay(svg, box, {pane: "shade", opacity: .9, interactive: false}).addTo(map);
 }
 function drawShade(){
@@ -141,13 +143,13 @@ function drawBase(g){
   L.geoJSON(g, {pane: "base", interactive: false, renderer: L.svg({pane: "base", padding: .5}), filter: f => f.properties.kind !== "city", style: f => style[f.properties.kind]}).addTo(plain);
   for (const f of g.features.filter(f => f.properties.kind === "city")) L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {interactive: false, keyboard: false, icon: L.divIcon({className: "city", html: esc(f.properties.name), iconSize: null, iconAnchor: [3, 10]})}).addTo(plain);
 }
-/* The packed curves, written by repro/pack.py: lon and lat x 100 (16 bit), a mark for extra points, then for each measure and level the step down from the level before, x 100 */
+/* The packed curves, written by repro/pack.py: lon and lat x 100 (16 bit), the kind of point (0 regular grid, 1 extra and not drawn, 2 finer grid), then for each measure and level the step down from the level before, x 100 */
 async function unpack(meta, r){
   let buffer = await r.arrayBuffer(); const head = new Uint8Array(buffer, 0, 2);
   if (head[0] === 31 && head[1] === 139) buffer = await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();      // some servers unpack it themselves
   const n = meta.n, levels = meta.L[0].length, view = new DataView(buffer), steps = new Uint8Array(buffer, 5 * n);
   if (steps.length !== n * meta.T.length * levels) throw new Error("hazard.bin.gz has the wrong length");
-  return Array.from({length: n}, (_, i) => ({lon: view.getInt16(2 * i, true) / 100, lat: view.getInt16(2 * (n + i), true) / 100, extra: !!view.getUint8(4 * n + i),
+  return Array.from({length: n}, (_, i) => ({lon: view.getInt16(2 * i, true) / 100, lat: view.getInt16(2 * (n + i), true) / 100, kind: view.getUint8(4 * n + i),
     h: meta.T.map((_, m) => { let v = 100; return Array.from({length: levels}, (_, k) => (v -= steps[(m * levels + k) * n + i]) / 100); })}));
 }
 const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r; }), load = u => get(u).then(r => r.json());
